@@ -10,9 +10,63 @@ import {
   SECCIONES_PREDETERMINADAS,
   useFormulacionStore,
   type IdeaProyectoPropuesta,
+  type SeccionCanvas as SeccionCanvasStore,
   type ResumenConvocatoria,
-  type SeccionCanvas,
 } from "@/lib/formulacion-store";
+
+type DocumentoTexto = {
+  nombreArchivo: string;
+  totalPaginas: number;
+  totalPalabras: number;
+  textoCompleto: string;
+};
+
+type ConvocatoriaDisponible = {
+  id: number;
+  nombre: string;
+  numero: string | null;
+  estado: string;
+};
+
+type DocumentoTdrDisponible = {
+  id: number;
+  nombreArchivo: string;
+  fechaSubida: string;
+};
+
+type EvaluacionAlineacion = {
+  nivelAlineacion: string;
+  resumenEjecutivo: string;
+  nivelViabilidad: string;
+  analisisCompetitividad: string;
+  fortalezas: string[];
+  riesgosCriticos: string[];
+  criterios: {
+    id: string;
+    requisito: string;
+    tipo: string;
+    ponderacion: number | null;
+    referenciaTdr: string | null;
+  }[];
+  matrizCumplimiento: {
+    idCriterio: string;
+    estado: string;
+    evidenciaProyecto: string;
+    referenciaProyecto: string | null;
+    brecha: string;
+  }[];
+  recomendaciones: {
+    codigoSeccion: string;
+    tituloSeccion: string;
+    prioridad: string;
+    idCriterio: string;
+    problema: string;
+    accionConcreta: string;
+  }[];
+};
+
+type FuenteProyecto = "lienzo" | "archivo";
+type FuenteConvocatoria = "sesion" | "catalogo" | "archivo";
 
 export default function AsistenteFormulacionPage() {
   const usuario = useAuth((s) => s.usuario);
@@ -25,6 +79,7 @@ export default function AsistenteFormulacionPage() {
     lineaInvestigacion,
     convocatoriaNombre,
     convocatoriaResumen,
+    textoTdrOriginal,
     ideasPropuestas,
     ideaSeleccionada,
     secciones,
@@ -38,9 +93,11 @@ export default function AsistenteFormulacionPage() {
     setTituloTentativo,
     setContextoInvestigador,
     setConvocatoriaYAnalisis,
+    setTextoTdrOriginal,
     seleccionarIdea,
     setIdeaPersonalizada,
     actualizarSeccion,
+    cargarSecciones,
     agregarMensaje,
     setStreaming,
     setPasoActivo,
@@ -51,6 +108,29 @@ export default function AsistenteFormulacionPage() {
 
   const [archivoSeleccionado, setArchivoSeleccionado] = useState<File | null>(null);
   const [tipoCarga, setTipoCarga] = useState<"tdr" | "borrador">("tdr");
+  const [modoEvaluacion, setModoEvaluacion] = useState(false);
+  const [fuenteProyecto, setFuenteProyecto] = useState<FuenteProyecto>("lienzo");
+  const [fuenteConvocatoria, setFuenteConvocatoria] = useState<FuenteConvocatoria>(
+    textoTdrOriginal ? "sesion" : "archivo"
+  );
+  const [archivoProyectoEvaluacion, setArchivoProyectoEvaluacion] = useState<File | null>(null);
+  const [archivoTdrEvaluacion, setArchivoTdrEvaluacion] = useState<File | null>(null);
+  const [seccionesProyectoArchivo, setSeccionesProyectoArchivo] =
+    useState<SeccionCanvasStore[] | null>(null);
+  const [convocatoriasDisponibles, setConvocatoriasDisponibles] = useState<ConvocatoriaDisponible[]>([]);
+  const [busquedaConvocatoria, setBusquedaConvocatoria] = useState("");
+  const [convocatoriaSeleccionada, setConvocatoriaSeleccionada] = useState<number | null>(null);
+  const [convocatoriaSelectorAbierto, setConvocatoriaSelectorAbierto] = useState(false);
+  const [opcionConvocatoriaActiva, setOpcionConvocatoriaActiva] = useState(-1);
+  const [documentosTdrDisponibles, setDocumentosTdrDisponibles] = useState<DocumentoTdrDisponible[]>([]);
+  const [documentoTdrSeleccionado, setDocumentoTdrSeleccionado] = useState<number | null>(null);
+  const [cargandoFuentes, setCargandoFuentes] = useState(false);
+  const [evaluacion, setEvaluacion] = useState<EvaluacionAlineacion | null>(null);
+  const [recomendacionSeleccionada, setRecomendacionSeleccionada] =
+    useState<EvaluacionAlineacion["recomendaciones"][number] | null>(null);
+  const [contenidoPropuesto, setContenidoPropuesto] = useState<string | null>(null);
+  const [generandoPropuesta, setGenerandoPropuesta] = useState(false);
+  const [aplicandoMejora, setAplicandoMejora] = useState(false);
   const [mensajePrompt, setMensajePrompt] = useState("");
   const [seccionObjetivo, setSeccionObjetivo] = useState("justificacion");
   const [ideaPersonalizadaTitulo, setIdeaPersonalizadaTitulo] = useState("");
@@ -87,6 +167,81 @@ export default function AsistenteFormulacionPage() {
     }
   }, [notificacionExito]);
 
+  useEffect(() => {
+    if (!modoEvaluacion) return;
+    let vigente = true;
+    const timer = setTimeout(() => {
+      setCargandoFuentes(true);
+      void api<{
+        items: ConvocatoriaDisponible[];
+      }>(`/convocatorias?pagina=1&busqueda=${encodeURIComponent(busquedaConvocatoria)}`)
+        .then((convocatorias) => {
+          if (!vigente) return;
+          setConvocatoriasDisponibles(convocatorias.items);
+          setOpcionConvocatoriaActiva(-1);
+        })
+        .catch((err: unknown) => {
+          if (vigente) setErrorLocal(err instanceof Error ? err.message : "No se pudieron cargar las fuentes.");
+        })
+        .finally(() => {
+          if (vigente) setCargandoFuentes(false);
+        });
+    }, 250);
+    return () => {
+      vigente = false;
+      clearTimeout(timer);
+    };
+  }, [modoEvaluacion, busquedaConvocatoria]);
+
+  useEffect(() => {
+    if (!modoEvaluacion || fuenteConvocatoria !== "catalogo" || convocatoriaSeleccionada === null) {
+      return;
+    }
+    let vigente = true;
+    void api<DocumentoTdrDisponible[]>(
+      `/proyectos/asistente/convocatorias/${convocatoriaSeleccionada}/documentos-tdr`
+    )
+      .then((documentos) => {
+        if (vigente) setDocumentosTdrDisponibles(documentos);
+      })
+      .catch((err: unknown) => {
+        if (vigente) setErrorLocal(err instanceof Error ? err.message : "No se pudieron listar los TDR.");
+      })
+      .finally(() => {
+        if (vigente) setCargandoFuentes(false);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [modoEvaluacion, fuenteConvocatoria, convocatoriaSeleccionada]);
+
+  function seleccionarConvocatoria(convocatoria: ConvocatoriaDisponible) {
+    if (convocatoriaSeleccionada === convocatoria.id) {
+      setConvocatoriaSelectorAbierto(false);
+      return;
+    }
+    setConvocatoriaSeleccionada(convocatoria.id);
+    setDocumentoTdrSeleccionado(null);
+    setDocumentosTdrDisponibles([]);
+    setCargandoFuentes(true);
+    setConvocatoriaSelectorAbierto(false);
+  }
+
+  async function extraerTextoArchivo(archivo: File): Promise<DocumentoTexto> {
+    const formData = new FormData();
+    formData.append("archivo", archivo);
+    const documento = await api<DocumentoTexto>("/proyectos/asistente/documentos/extraer", {
+      method: "POST",
+      body: formData,
+    });
+    if (!documento.textoCompleto.trim()) {
+      throw new Error(
+        `No se pudo extraer texto de «${archivo.name}». Si es un PDF escaneado, carga una versión con texto seleccionable.`
+      );
+    }
+    return documento;
+  }
+
   // Manejo de carga de documento (TDR o Borrador previo)
   async function procesarDocumento() {
     if (!archivoSeleccionado) return;
@@ -94,22 +249,7 @@ export default function AsistenteFormulacionPage() {
     setErrorLocal(null);
 
     try {
-      const formData = new FormData();
-      formData.append("archivo", archivoSeleccionado);
-
-      // 1. Extraer texto estructurado con el servicio backend
-      const resExtraer = await fetch("/api/v1/proyectos/asistente/documentos/extraer", {
-        method: "POST",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
-
-      if (!resExtraer.ok) {
-        const errorData = await resExtraer.json().catch(() => ({}));
-        throw new Error(errorData.error ?? "Error al procesar el archivo.");
-      }
-
-      const datosDoc = await resExtraer.json();
+      const datosDoc = await extraerTextoArchivo(archivoSeleccionado);
 
       agregarMensaje({
         rol: "usuario",
@@ -117,6 +257,7 @@ export default function AsistenteFormulacionPage() {
       });
 
       if (tipoCarga === "tdr") {
+        setTextoTdrOriginal(datosDoc.textoCompleto);
         // Analizar TDR y generar ideas
         setPasoActivo("analisis");
         const resAnalisis = await api<{
@@ -193,6 +334,224 @@ export default function AsistenteFormulacionPage() {
     } finally {
       setCargando(false);
       setArchivoSeleccionado(null);
+    }
+  }
+
+  async function evaluarAlineacion() {
+    setCargando(true);
+    setErrorLocal(null);
+    setEvaluacion(null);
+    setRecomendacionSeleccionada(null);
+    setContenidoPropuesto(null);
+
+    try {
+      let textoProyecto: string | null = null;
+      let seccionesProyecto: Record<string, string> | null = null;
+
+      if (fuenteProyecto === "archivo") {
+        if (!archivoProyectoEvaluacion) throw new Error("Selecciona el documento del proyecto.");
+        textoProyecto = (await extraerTextoArchivo(archivoProyectoEvaluacion)).textoCompleto;
+        if (textoProyecto.length > 180_000) {
+          throw new Error("El documento del proyecto supera el límite de evaluación de 180.000 caracteres.");
+        }
+        const auditoria = await api<{
+          secciones: {
+            codigoSeccion: string;
+            tituloSeccion: string;
+            contenidoDetectado?: string | null;
+          }[];
+        }>("/proyectos/asistente/auditar-borrador", {
+          method: "POST",
+          body: JSON.stringify({ textoBorrador: textoProyecto, convocatoriaMetadataJson: null }),
+        });
+        const seccionesDetectadas = new Map(
+          auditoria.secciones.map((seccion) => [seccion.codigoSeccion, seccion])
+        );
+        setSeccionesProyectoArchivo(
+          SECCIONES_PREDETERMINADAS.map((seccion, index) => {
+            const detectada = seccionesDetectadas.get(seccion.codigo);
+            const contenido = detectada?.contenidoDetectado ?? "";
+            return {
+              codigoSeccion: seccion.codigo,
+              tituloSeccion: detectada?.tituloSeccion ?? seccion.titulo,
+              contenido,
+              orden: index + 1,
+              estado: contenido.trim() ? "Generado" : "Vacio",
+              conteoPalabras: contenido.trim() ? contenido.trim().split(/\s+/).length : 0,
+            };
+          })
+        );
+      } else {
+        setSeccionesProyectoArchivo(null);
+        seccionesProyecto = Object.fromEntries(
+          Object.entries(secciones).map(([codigo, seccion]) => [codigo, seccion.contenido])
+        );
+        if (!Object.values(seccionesProyecto).some((contenido) => contenido.trim())) {
+          throw new Error("El lienzo actual no tiene contenido. Añade contenido o selecciona un documento del proyecto.");
+        }
+      }
+
+      let textoTdr: string | null = null;
+      let idConvocatoria: number | null = null;
+      let idDocumentoTdr: number | null = null;
+      let nombreConvocatoria: string | null = null;
+      if (fuenteConvocatoria === "archivo") {
+        if (!archivoTdrEvaluacion) throw new Error("Selecciona el documento de términos de referencia.");
+        textoTdr = (await extraerTextoArchivo(archivoTdrEvaluacion)).textoCompleto;
+        nombreConvocatoria = archivoTdrEvaluacion.name.replace(/\.[^/.]+$/, "");
+      } else if (fuenteConvocatoria === "catalogo") {
+        if (!convocatoriaSeleccionada) throw new Error("Selecciona una convocatoria del catálogo.");
+        if (!documentoTdrSeleccionado) throw new Error("Selecciona el TDR adjunto a la convocatoria.");
+        idConvocatoria = convocatoriaSeleccionada;
+        idDocumentoTdr = documentoTdrSeleccionado;
+      } else {
+        if (!textoTdrOriginal) throw new Error("No hay un TDR completo cargado en esta sesión.");
+        textoTdr = textoTdrOriginal;
+        nombreConvocatoria = convocatoriaNombre;
+      }
+
+      const resultado = await api<EvaluacionAlineacion>(
+        "/proyectos/asistente/evaluar-alineacion",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            textoProyecto,
+            seccionesProyecto,
+            borradorId: null,
+            textoTdr,
+            convocatoriaId: idConvocatoria,
+            documentoTdrId: idDocumentoTdr,
+            nombreConvocatoria,
+          }),
+        }
+      );
+      setEvaluacion(resultado);
+    } catch (err: unknown) {
+      setErrorLocal(err instanceof Error ? err.message : "No se pudo completar la evaluación.");
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  async function proponerMejora(
+    recomendacion: EvaluacionAlineacion["recomendaciones"][number]
+  ) {
+    const criterio = evaluacion?.criterios.find((c) => c.id === recomendacion.idCriterio);
+    if (!criterio) {
+      setErrorLocal("No se encontró el criterio asociado a esta recomendación.");
+      return;
+    }
+    setGenerandoPropuesta(true);
+    setErrorLocal(null);
+    setRecomendacionSeleccionada(recomendacion);
+    setContenidoPropuesto(null);
+    try {
+      const seccionesActuales =
+        fuenteProyecto === "archivo" ? seccionesProyectoArchivo ?? [] : Object.values(secciones);
+      const seccionesExistentes = Object.fromEntries(
+        seccionesActuales.map((seccion) => [seccion.codigoSeccion, seccion.contenido])
+      );
+      const respuesta = await api<{ contenidoPropuesto: string }>(
+        "/proyectos/asistente/proponer-mejora-seccion",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            tituloProyecto: tituloTentativo,
+            codigoSeccion: recomendacion.codigoSeccion,
+            contenidoActual: seccionesExistentes[recomendacion.codigoSeccion] ?? "",
+            seccionesExistentes,
+            accionConcreta: recomendacion.accionConcreta,
+            criterioConvocatoria: criterio.requisito,
+            nombreConvocatoria:
+              fuenteConvocatoria === "catalogo"
+                ? convocatoriasDisponibles.find((c) => c.id === convocatoriaSeleccionada)?.nombre
+                : convocatoriaNombre,
+          }),
+        }
+      );
+      setContenidoPropuesto(respuesta.contenidoPropuesto);
+    } catch (err: unknown) {
+      setErrorLocal(err instanceof Error ? err.message : "No se pudo preparar la mejora.");
+    } finally {
+      setGenerandoPropuesta(false);
+    }
+  }
+
+  async function confirmarMejora() {
+    if (!recomendacionSeleccionada || contenidoPropuesto === null || aplicandoMejora) return;
+    const { codigoSeccion, tituloSeccion } = recomendacionSeleccionada;
+    setAplicandoMejora(true);
+    try {
+      let idPersistencia =
+        fuenteProyecto === "lienzo" ? borradorId : null;
+      if (fuenteProyecto === "archivo") {
+        if (!seccionesProyectoArchivo) {
+          throw new Error("No se pudo recuperar el contenido del documento importado. Vuelve a evaluarlo.");
+        }
+        const tituloDetectado =
+          seccionesProyectoArchivo.find((seccion) => seccion.codigoSeccion === "titulo")?.contenido.trim();
+        const tituloNuevo =
+          tituloDetectado ||
+          archivoProyectoEvaluacion?.name.replace(/\.[^/.]+$/, "") ||
+          tituloTentativo;
+        const borradorCreado = await api<{ id: number }>("/proyectos/asistente/borradores", {
+          method: "POST",
+          body: JSON.stringify({
+            tituloTentativo: tituloNuevo,
+            programaId: null,
+            lineaInvestigacion,
+            convocatoriaNombre:
+              fuenteConvocatoria === "catalogo"
+                ? convocatoriasDisponibles.find((c) => c.id === convocatoriaSeleccionada)?.nombre
+                : convocatoriaNombre,
+            convocatoriaMetadataJson: null,
+          }),
+        });
+        idPersistencia = borradorCreado.id;
+        setBorradorId(borradorCreado.id);
+        setTituloTentativo(tituloNuevo);
+        const seccionesFinales = seccionesProyectoArchivo.map((seccion) =>
+          seccion.codigoSeccion === codigoSeccion
+            ? { ...seccion, contenido: contenidoPropuesto, estado: "Modificado" as const }
+            : seccion
+        );
+        cargarSecciones(seccionesFinales);
+        await Promise.all(
+          seccionesFinales
+            .filter((seccion) => seccion.contenido.trim())
+            .map((seccion) =>
+              api(`/proyectos/asistente/borradores/${borradorCreado.id}/secciones/${seccion.codigoSeccion}`, {
+                method: "PUT",
+                body: JSON.stringify({
+                  contenido: seccion.contenido,
+                  estado: seccion.estado === "Vacio" ? "Modificado" : seccion.estado,
+                }),
+              })
+            )
+        );
+        setSeccionesProyectoArchivo(seccionesFinales);
+      }
+      if (idPersistencia) {
+        if (fuenteProyecto !== "archivo") {
+          await api(`/proyectos/asistente/borradores/${idPersistencia}/secciones/${codigoSeccion}`, {
+            method: "PUT",
+            body: JSON.stringify({ contenido: contenidoPropuesto, estado: "Modificado" }),
+          });
+        }
+      }
+      actualizarSeccion(codigoSeccion, contenidoPropuesto, "Modificado");
+      setSeccionActiva(codigoSeccion);
+      setNotificacionExito(
+        idPersistencia
+          ? `La propuesta se guardó en «${tituloSeccion}».`
+          : `La propuesta se aplicó al lienzo local en «${tituloSeccion}».`
+      );
+      setRecomendacionSeleccionada(null);
+      setContenidoPropuesto(null);
+    } catch (err: unknown) {
+      setErrorLocal(err instanceof Error ? err.message : "No se pudo guardar la mejora.");
+    } finally {
+      setAplicandoMejora(false);
     }
   }
 
@@ -389,6 +748,14 @@ export default function AsistenteFormulacionPage() {
   const totalPalabrasProyecto = Object.values(secciones).reduce((acc, s) => acc + s.conteoPalabras, 0);
   const seccionesConContenido = Object.values(secciones).filter((s) => s.contenido.trim().length > 0).length;
   const porcentajeAvance = Math.round((seccionesConContenido / SECCIONES_PREDETERMINADAS.length) * 100);
+  const convocatoriaSeleccionadaInfo = convocatoriasDisponibles.find(
+    (convocatoria) => convocatoria.id === convocatoriaSeleccionada
+  );
+  const convocatoriaSeleccionadaLabel = convocatoriaSeleccionadaInfo
+    ? `${convocatoriaSeleccionadaInfo.nombre}${
+        convocatoriaSeleccionadaInfo.numero ? ` (${convocatoriaSeleccionadaInfo.numero})` : ""
+      }`
+    : "";
 
   return (
     <div className="flex flex-col gap-6">
@@ -434,6 +801,17 @@ export default function AsistenteFormulacionPage() {
             onClick={() => {
               if (confirm("¿Deseas reiniciar la sesión de formulación? Se limpiará el lienzo actual.")) {
                 reiniciarEstado();
+                setModoEvaluacion(false);
+                setFuenteProyecto("lienzo");
+                setFuenteConvocatoria("archivo");
+                setEvaluacion(null);
+                setRecomendacionSeleccionada(null);
+                setContenidoPropuesto(null);
+                setArchivoProyectoEvaluacion(null);
+                setArchivoTdrEvaluacion(null);
+                setConvocatoriaSeleccionada(null);
+                setDocumentoTdrSeleccionado(null);
+                setSeccionesProyectoArchivo(null);
               }
             }}
           >
@@ -496,54 +874,278 @@ export default function AsistenteFormulacionPage() {
               <p className="text-xs text-on-surface-variant mb-3">
                 Soy tu Asistente Científico para estructurar y redactar propuestas de investigación. Para comenzar:
               </p>
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
+              <div className="mb-3 flex flex-wrap gap-2">
+                <Boton
+                  variante={modoEvaluacion ? "secundario" : "primario"}
+                  onClick={() => setModoEvaluacion(false)}
+                  className="text-xs"
+                >
+                  Continuar formulando
+                </Boton>
+                <Boton
+                  variante={modoEvaluacion ? "primario" : "secundario"}
                   onClick={() => {
-                    setTipoCarga("tdr");
-                    inputArchivoRef.current?.click();
+                    setModoEvaluacion(true);
+                    setErrorLocal(null);
                   }}
-                  className="flex items-center justify-between rounded-md border border-primary-fixed bg-surface-container-lowest p-2.5 text-left text-xs font-medium text-primary hover:bg-primary-fixed/30 transition-colors shadow-sm"
+                  className="text-xs"
                 >
-                  <span>📄 Subir Términos de Referencia (TDR)</span>
-                  <span className="text-[10px] bg-primary-fixed/30 text-primary px-1.5 py-0.5 rounded font-mono">
-                    PDF / DOCX
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTipoCarga("borrador");
-                    inputArchivoRef.current?.click();
-                  }}
-                  className="flex items-center justify-between rounded-md border border-outline-variant bg-surface-container-lowest p-2.5 text-left text-xs font-medium text-on-surface hover:bg-surface-container-low transition-colors"
-                >
-                  <span>📝 Importar un Borrador Previo</span>
-                  <span className="text-[10px] bg-surface-container text-on-surface-variant px-1.5 py-0.5 rounded font-mono">
-                    Gap Analysis
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMostrarModalIdeaPropia(true)}
-                  className="flex items-center justify-between rounded-md border border-dashed border-outline-variant bg-surface-container-lowest p-2 text-left text-xs font-medium text-on-surface-variant hover:bg-surface-container-low"
-                >
-                  <span>💡 Comenzar con mi propia idea personalizada</span>
-                </button>
+                  Evaluar proyecto vs. convocatoria
+                </Boton>
               </div>
 
-              <input
-                ref={inputArchivoRef}
-                type="file"
-                accept=".pdf,.docx"
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    setArchivoSeleccionado(file);
-                  }
-                }}
-              />
+              {modoEvaluacion ? (
+                <div className="space-y-4 rounded-lg border border-primary-fixed bg-surface-container-lowest p-3">
+                  <p className="text-xs leading-relaxed text-on-surface-variant">
+                    Compara un proyecto con los requisitos de una convocatoria. Puedes reutilizar el lienzo o
+                    cargar documentos distintos; la evaluación no modificará el borrador.
+                  </p>
+                  <div className="space-y-2">
+                    <label htmlFor="fuente-proyecto" className="block text-xs font-semibold text-on-surface">
+                      1. Tu proyecto (borrador o final)
+                    </label>
+                    <select
+                      id="fuente-proyecto"
+                      className={claseEntrada}
+                      value={fuenteProyecto}
+                      onChange={(e) => setFuenteProyecto(e.target.value as FuenteProyecto)}
+                    >
+                      <option value="lienzo">Usar el lienzo actual</option>
+                      <option value="archivo">Subir un PDF o DOCX</option>
+                    </select>
+                    {fuenteProyecto === "archivo" && (
+                      <>
+                        <input
+                          type="file"
+                          accept=".pdf,.docx"
+                          aria-label="Documento del proyecto en PDF o DOCX"
+                          className="block w-full text-xs text-on-surface-variant file:mr-3 file:rounded-md file:border file:border-outline-variant file:bg-surface-container-low file:px-3 file:py-2 file:text-xs file:font-semibold file:text-on-surface"
+                          onChange={(e) => setArchivoProyectoEvaluacion(e.target.files?.[0] ?? null)}
+                        />
+                        {archivoProyectoEvaluacion && (
+                          <p className="text-xs text-on-surface-variant">{archivoProyectoEvaluacion.name}</p>
+                        )}
+                      </>
+                    )}
+                    {fuenteProyecto === "lienzo" && (
+                      <p className="text-xs text-on-surface-variant">
+                        {seccionesConContenido} apartado(s) con contenido en el lienzo actual.
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 border-t border-outline-variant pt-3">
+                    <label htmlFor="fuente-convocatoria" className="block text-xs font-semibold text-on-surface">
+                      2. Términos de referencia / convocatoria
+                    </label>
+                    <select
+                      id="fuente-convocatoria"
+                      className={claseEntrada}
+                      value={fuenteConvocatoria}
+                      onChange={(e) => {
+                        const fuente = e.target.value as FuenteConvocatoria;
+                        setFuenteConvocatoria(fuente);
+                        setCargandoFuentes(fuente === "catalogo" && convocatoriaSeleccionada !== null);
+                      }}
+                    >
+                      {textoTdrOriginal && <option value="sesion">Reutilizar TDR cargado en esta sesión</option>}
+                      <option value="catalogo">Elegir convocatoria del sistema</option>
+                      <option value="archivo">Subir un PDF o DOCX</option>
+                    </select>
+                    {fuenteConvocatoria === "catalogo" && (
+                      <>
+                        <input
+                          type="search"
+                          role="combobox"
+                          aria-label="Buscar y seleccionar convocatoria"
+                          aria-autocomplete="list"
+                          aria-expanded={convocatoriaSelectorAbierto}
+                          aria-controls="opciones-convocatoria"
+                          aria-activedescendant={
+                            convocatoriaSelectorAbierto && convocatoriasDisponibles[opcionConvocatoriaActiva]
+                              ? `opcion-convocatoria-${convocatoriasDisponibles[opcionConvocatoriaActiva].id}`
+                              : undefined
+                          }
+                          className={claseEntrada}
+                          placeholder="Busca y selecciona una convocatoria"
+                          value={
+                            convocatoriaSelectorAbierto
+                              ? busquedaConvocatoria
+                              : convocatoriaSeleccionadaLabel || busquedaConvocatoria
+                          }
+                          onFocus={() => {
+                            if (convocatoriaSeleccionada !== null) setBusquedaConvocatoria("");
+                            setOpcionConvocatoriaActiva(-1);
+                            setConvocatoriaSelectorAbierto(true);
+                          }}
+                          onBlur={() => setConvocatoriaSelectorAbierto(false)}
+                          onChange={(e) => {
+                            setBusquedaConvocatoria(e.target.value);
+                            setOpcionConvocatoriaActiva(-1);
+                            setConvocatoriaSelectorAbierto(true);
+                            if (convocatoriaSeleccionada !== null) {
+                              setConvocatoriaSeleccionada(null);
+                              setDocumentoTdrSeleccionado(null);
+                              setDocumentosTdrDisponibles([]);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "ArrowDown") {
+                              e.preventDefault();
+                              setConvocatoriaSelectorAbierto(true);
+                              if (convocatoriasDisponibles.length > 0) {
+                                setOpcionConvocatoriaActiva((actual) =>
+                                  actual < 0
+                                    ? 0
+                                    : Math.min(actual + 1, convocatoriasDisponibles.length - 1)
+                                );
+                              }
+                            } else if (e.key === "ArrowUp") {
+                              e.preventDefault();
+                              setOpcionConvocatoriaActiva((actual) =>
+                                actual <= 0 ? convocatoriasDisponibles.length - 1 : actual - 1
+                              );
+                            } else if (e.key === "Enter" && convocatoriaSelectorAbierto) {
+                              e.preventDefault();
+                              const convocatoria = convocatoriasDisponibles[opcionConvocatoriaActiva];
+                              if (convocatoria) seleccionarConvocatoria(convocatoria);
+                            } else if (e.key === "Escape") {
+                              setConvocatoriaSelectorAbierto(false);
+                            }
+                          }}
+                        />
+                        {convocatoriaSelectorAbierto && (
+                          <div
+                            id="opciones-convocatoria"
+                            role="listbox"
+                            aria-label="Convocatorias disponibles"
+                            aria-busy={cargandoFuentes}
+                            className="max-h-52 overflow-y-auto rounded-md border border-outline-variant bg-surface shadow-sm"
+                          >
+                            {convocatoriasDisponibles.map((convocatoria, index) => (
+                              <div
+                                id={`opcion-convocatoria-${convocatoria.id}`}
+                                key={convocatoria.id}
+                                role="option"
+                                aria-selected={convocatoria.id === convocatoriaSeleccionada}
+                                className={`cursor-pointer px-3 py-2 text-sm text-on-surface hover:bg-surface-container-high ${
+                                  index === opcionConvocatoriaActiva ? "bg-surface-container-high" : ""
+                                }`}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onMouseEnter={() => setOpcionConvocatoriaActiva(index)}
+                                onClick={() => seleccionarConvocatoria(convocatoria)}
+                              >
+                                {convocatoria.nombre}
+                                {convocatoria.numero ? ` (${convocatoria.numero})` : ""}
+                              </div>
+                            ))}
+                            {cargandoFuentes && convocatoriasDisponibles.length === 0 && (
+                              <p role="status" className="px-3 py-2 text-xs text-on-surface-variant">
+                                Buscando convocatorias…
+                              </p>
+                            )}
+                            {!cargandoFuentes && convocatoriasDisponibles.length === 0 && (
+                              <p className="px-3 py-2 text-xs text-on-surface-variant">
+                                No se encontraron convocatorias.
+                              </p>
+                            )}
+                          </div>
+                        )}
+                        {convocatoriaSeleccionada !== null && (
+                          documentosTdrDisponibles.length > 0 ? (
+                            <select
+                              aria-label="TDR adjunto"
+                              className={claseEntrada}
+                              value={documentoTdrSeleccionado ?? ""}
+                              onChange={(e) =>
+                                setDocumentoTdrSeleccionado(e.target.value ? Number(e.target.value) : null)
+                              }
+                            >
+                              <option value="">Selecciona el TDR adjunto</option>
+                              {documentosTdrDisponibles.map((documento) => (
+                                <option key={documento.id} value={documento.id}>{documento.nombreArchivo}</option>
+                              ))}
+                            </select>
+                          ) : (
+                            <p className="text-xs text-warning">
+                              {cargandoFuentes
+                                ? "Buscando términos adjuntos…"
+                                : "Esta convocatoria no tiene PDF/DOCX adjunto. Sube el TDR para evaluarla."}
+                            </p>
+                          )
+                        )}
+                      </>
+                    )}
+                    {fuenteConvocatoria === "archivo" && (
+                      <>
+                        <input
+                          type="file"
+                          accept=".pdf,.docx"
+                          aria-label="Términos de referencia en PDF o DOCX"
+                          className="block w-full text-xs text-on-surface-variant file:mr-3 file:rounded-md file:border file:border-outline-variant file:bg-surface-container-low file:px-3 file:py-2 file:text-xs file:font-semibold file:text-on-surface"
+                          onChange={(e) => setArchivoTdrEvaluacion(e.target.files?.[0] ?? null)}
+                        />
+                        {archivoTdrEvaluacion && (
+                          <p className="text-xs text-on-surface-variant">{archivoTdrEvaluacion.name}</p>
+                        )}
+                      </>
+                    )}
+                    {fuenteConvocatoria === "sesion" && (
+                      <p className="text-xs text-on-surface-variant">
+                        Se reutilizará el texto completo del TDR ya cargado en esta sesión.
+                      </p>
+                    )}
+                  </div>
+                  <Boton disabled={cargando || cargandoFuentes} onClick={() => void evaluarAlineacion()} className="w-full">
+                    {cargando ? "Evaluando documentos…" : "Evaluar alineación"}
+                  </Boton>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoCarga("tdr");
+                      inputArchivoRef.current?.click();
+                    }}
+                    className="flex items-center justify-between rounded-md border border-primary-fixed bg-surface-container-lowest p-2.5 text-left text-xs font-medium text-primary hover:bg-primary-fixed/30 transition-colors shadow-sm"
+                  >
+                    <span>📄 Subir Términos de Referencia (TDR)</span>
+                    <span className="text-[10px] bg-primary-fixed/30 text-primary px-1.5 py-0.5 rounded font-mono">PDF / DOCX</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTipoCarga("borrador");
+                      inputArchivoRef.current?.click();
+                    }}
+                    className="flex items-center justify-between rounded-md border border-outline-variant bg-surface-container-lowest p-2.5 text-left text-xs font-medium text-on-surface hover:bg-surface-container-low transition-colors"
+                  >
+                    <span>📝 Importar un Borrador Previo</span>
+                    <span className="text-[10px] bg-surface-container text-on-surface-variant px-1.5 py-0.5 rounded font-mono">Gap Analysis</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMostrarModalIdeaPropia(true)}
+                    className="flex items-center justify-between rounded-md border border-dashed border-outline-variant bg-surface-container-lowest p-2 text-left text-xs font-medium text-on-surface-variant hover:bg-surface-container-low"
+                  >
+                    <span>💡 Comenzar con mi propia idea personalizada</span>
+                  </button>
+                </div>
+              )}
+
+              {!modoEvaluacion && (
+                <input
+                  ref={inputArchivoRef}
+                  type="file"
+                  accept=".pdf,.docx"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setArchivoSeleccionado(file);
+                  }}
+                />
+              )}
             </div>
 
             {/* Archivo Seleccionado pendiente de procesamiento */}
@@ -571,8 +1173,141 @@ export default function AsistenteFormulacionPage() {
               </div>
             )}
 
+            {modoEvaluacion && evaluacion && (
+              <section aria-labelledby="resultado-evaluacion" aria-live="polite" className="space-y-3 rounded-lg border border-outline-variant bg-surface-container-lowest p-3">
+                <div className="space-y-1">
+                  <h3 id="resultado-evaluacion" className="font-headline-sm text-sm font-bold text-on-surface">
+                    Resultado de alineación: {evaluacion.nivelAlineacion}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-on-surface">{evaluacion.resumenEjecutivo}</p>
+                  <p className="text-xs text-on-surface-variant">
+                    Viabilidad cualitativa: <strong>{evaluacion.nivelViabilidad}</strong>. No es una probabilidad
+                    de adjudicación.
+                  </p>
+                </div>
+                <div className="rounded-md bg-surface-container-low p-2 text-xs">
+                  <h4 className="mb-1 font-semibold text-on-surface">Competitividad</h4>
+                  <p className="text-on-surface-variant">{evaluacion.analisisCompetitividad}</p>
+                </div>
+                {evaluacion.riesgosCriticos.length > 0 && (
+                  <div className="rounded-md border border-error/30 bg-error-container p-2 text-xs text-on-error-container">
+                    <h4 className="mb-1 font-semibold">Riesgos críticos</h4>
+                    <ul className="list-disc space-y-1 pl-4">
+                      {evaluacion.riesgosCriticos.map((riesgo, index) => <li key={index}>{riesgo}</li>)}
+                    </ul>
+                  </div>
+                )}
+                {evaluacion.fortalezas.length > 0 && (
+                  <div className="text-xs">
+                    <h4 className="mb-1 font-semibold text-on-surface">Fortalezas identificadas</h4>
+                    <ul className="list-disc space-y-1 pl-4 text-on-surface-variant">
+                      {evaluacion.fortalezas.map((fortaleza, index) => <li key={index}>{fortaleza}</li>)}
+                    </ul>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-on-surface">Matriz de cumplimiento</h4>
+                  {evaluacion.matrizCumplimiento.map((fila) => {
+                    const criterio = evaluacion.criterios.find((c) => c.id === fila.idCriterio);
+                    return (
+                      <article key={fila.idCriterio} className="rounded-md border border-outline-variant p-2 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-1">
+                          <span className="font-semibold text-on-surface">{criterio?.requisito ?? fila.idCriterio}</span>
+                          <span className="rounded-full bg-surface-container px-2 py-0.5 font-semibold text-on-surface">
+                            {fila.estado}
+                          </span>
+                        </div>
+                          {criterio && (
+                            <p className="mt-1 text-on-surface-variant">
+                              {criterio.tipo}
+                              {criterio.ponderacion !== null ? ` · Ponderación publicada: ${criterio.ponderacion}%` : ""}
+                            </p>
+                          )}
+                        {criterio?.referenciaTdr && (
+                          <p className="mt-1 text-on-surface-variant">TDR: {criterio.referenciaTdr}</p>
+                        )}
+                        {fila.evidenciaProyecto && (
+                          <p className="mt-1 text-on-surface-variant">
+                            Evidencia: {fila.evidenciaProyecto}
+                            {fila.referenciaProyecto ? ` (${fila.referenciaProyecto})` : ""}
+                          </p>
+                        )}
+                        {fila.brecha && <p className="mt-1 font-medium text-on-surface">Brecha: {fila.brecha}</p>}
+                      </article>
+                    );
+                  })}
+                </div>
+                <div className="space-y-2">
+                  <h4 className="font-semibold text-on-surface">Mejoras recomendadas</h4>
+                  {evaluacion.recomendaciones.map((recomendacion, index) => (
+                    <article key={`${recomendacion.idCriterio}-${index}`} className="rounded-md border border-outline-variant p-2 text-xs">
+                      <p className="font-semibold text-on-surface">
+                        {recomendacion.tituloSeccion} · Prioridad {recomendacion.prioridad}
+                      </p>
+                      <p className="mt-1 text-on-surface-variant">{recomendacion.problema}</p>
+                      <p className="mt-1 text-on-surface">{recomendacion.accionConcreta}</p>
+                      <Boton
+                        variante="secundario"
+                        disabled={generandoPropuesta}
+                        onClick={() => void proponerMejora(recomendacion)}
+                        className="mt-2 text-xs"
+                      >
+                        {generandoPropuesta && recomendacionSeleccionada === recomendacion
+                          ? "Preparando vista previa…"
+                          : "Ver propuesta para esta sección"}
+                      </Boton>
+                    </article>
+                  ))}
+                </div>
+                {recomendacionSeleccionada && (
+                  <div className="space-y-2 rounded-md border border-primary-fixed bg-primary-fixed/20 p-2">
+                    <label htmlFor="contenido-propuesto" className="block text-xs font-semibold text-on-surface">
+                      Vista previa: {recomendacionSeleccionada.tituloSeccion}
+                    </label>
+                    {contenidoPropuesto === null ? (
+                      <p className="text-xs text-on-surface-variant">Generando una propuesta que puedes revisar antes de aplicar.</p>
+                    ) : (
+                      <>
+                        {fuenteProyecto === "archivo" && (
+                          <p className="text-xs text-on-surface-variant">
+                            Al confirmar, se creará un nuevo borrador con los apartados detectados y la mejora revisada.
+                          </p>
+                        )}
+                        <textarea
+                          id="contenido-propuesto"
+                          rows={8}
+                          className={`${claseEntrada} text-xs`}
+                          value={contenidoPropuesto}
+                          onChange={(e) => setContenidoPropuesto(e.target.value)}
+                        />
+                        <div className="flex flex-wrap gap-2">
+                          <Boton disabled={!contenidoPropuesto.trim() || aplicandoMejora} onClick={() => void confirmarMejora()} className="text-xs">
+                            {aplicandoMejora
+                              ? "Guardando mejora…"
+                              : fuenteProyecto === "archivo"
+                                ? "Confirmar y guardar como nuevo borrador"
+                                : "Confirmar y aplicar a esta sección"}
+                          </Boton>
+                          <Boton
+                            variante="secundario"
+                            onClick={() => {
+                              setRecomendacionSeleccionada(null);
+                              setContenidoPropuesto(null);
+                            }}
+                            className="text-xs"
+                          >
+                            Descartar propuesta
+                          </Boton>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
+            )}
+
             {/* Tarjeta de Resumen Ejecutivo de la Convocatoria si existe */}
-            {convocatoriaResumen && (
+            {convocatoriaResumen && !modoEvaluacion && (
               <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs space-y-2">
                 <div className="flex items-center justify-between border-b border-outline-variant pb-1.5">
                   <span className="font-bold text-on-surface uppercase tracking-wide">

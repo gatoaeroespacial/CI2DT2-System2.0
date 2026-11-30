@@ -66,6 +66,7 @@ type FormulacionState = {
   lineaInvestigacion: string | null;
   convocatoriaNombre: string | null;
   convocatoriaResumen: ResumenConvocatoria | null;
+  textoTdrOriginal: string | null;
   ideasPropuestas: IdeaProyectoPropuesta[];
   ideaSeleccionada: IdeaProyectoPropuesta | null;
   secciones: Record<string, SeccionCanvas>;
@@ -85,6 +86,7 @@ type FormulacionState = {
     resumen: ResumenConvocatoria,
     ideas: IdeaProyectoPropuesta[]
   ) => void;
+  setTextoTdrOriginal: (texto: string | null) => void;
   seleccionarIdea: (idea: IdeaProyectoPropuesta) => void;
   setIdeaPersonalizada: (titulo: string, descripcion: string) => void;
   cargarSecciones: (secciones: SeccionCanvas[]) => void;
@@ -121,6 +123,7 @@ export const useFormulacionStore = create<FormulacionState>((set, get) => ({
   lineaInvestigacion: null,
   convocatoriaNombre: null,
   convocatoriaResumen: null,
+  textoTdrOriginal: null,
   ideasPropuestas: [],
   ideaSeleccionada: null,
   secciones: { ...estadoInicialSecciones },
@@ -143,6 +146,7 @@ export const useFormulacionStore = create<FormulacionState>((set, get) => ({
       ideasPropuestas: ideas,
       pasoActivo: "ideas",
     }),
+  setTextoTdrOriginal: (texto) => set({ textoTdrOriginal: texto }),
 
   seleccionarIdea: (idea) => {
     const estado = get();
@@ -245,6 +249,7 @@ export const useFormulacionStore = create<FormulacionState>((set, get) => ({
       tituloTentativo: "Nuevo Proyecto en Formulación",
       convocatoriaNombre: null,
       convocatoriaResumen: null,
+      textoTdrOriginal: null,
       ideasPropuestas: [],
       ideaSeleccionada: null,
       secciones: { ...estadoInicialSecciones },

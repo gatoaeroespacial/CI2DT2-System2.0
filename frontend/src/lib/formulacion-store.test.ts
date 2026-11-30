@@ -63,5 +63,15 @@ describe("useFormulacionStore", () => {
     expect(mensajes[0].id).toBeTruthy();
     expect(mensajes[0].fecha).toBeTruthy();
   });
+
+  it("conserva el texto del TDR para reutilizarlo y lo limpia al reiniciar", () => {
+    const textoTdr = "Criterio habilitante: el proyecto debe incluir un plan de sostenibilidad.";
+    useFormulacionStore.getState().setTextoTdrOriginal(textoTdr);
+
+    expect(useFormulacionStore.getState().textoTdrOriginal).toBe(textoTdr);
+
+    useFormulacionStore.getState().reiniciarEstado();
+    expect(useFormulacionStore.getState().textoTdrOriginal).toBeNull();
+  });
 });
 

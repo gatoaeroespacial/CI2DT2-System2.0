@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Ci2dt2.Application.Asistente;
 using Ci2dt2.Application.Common;
 using Ci2dt2.Application.Seguridad;
 using Ci2dt2.Domain.Entities;
@@ -10,6 +11,8 @@ namespace Ci2dt2.Application.Documentos;
 public sealed record DocumentoItem(
     int Id, int TipoDocumentoId, string TipoDocumento, string NombreArchivo, string HashSha256,
     int Version, bool EsPublico, string SubidoPor, DateTime FechaSubida);
+
+public sealed record DocumentoTdrConvocatoriaItem(int Id, string NombreArchivo, DateTime FechaSubida);
 
 public sealed record EnlaceDescarga(string Url, DateTime ExpiraEn);
 
@@ -100,6 +103,56 @@ public sealed class DocumentosService(
         using var conexion = conexiones.Crear();
         return (await conexion.QueryAsync<DocumentoItem>(new CommandDefinition(sql, new { entidadTipo, entidadId }, cancellationToken: ct))).ToList();
     }
+
+    public async Task<IReadOnlyList<DocumentoTdrConvocatoriaItem>> ListarTdrConvocatoriaParaEvaluacionAsync(
+        int convocatoriaId,
+        UsuarioAutenticado actor,
+        CancellationToken ct = default)
+    {
+        ValidarPermisoEvaluacion(actor);
+        if (!await db.Convocatorias.AnyAsync(c => c.Id == convocatoriaId && c.Activo, ct))
+            throw new NoEncontradoException("La convocatoria no existe.");
+
+        var documentos = await db.Documentos.AsNoTracking()
+            .Where(d => d.EntidadTipo == "Convocatoria" && d.EntidadId == convocatoriaId && d.Activo)
+            .Select(d => new DocumentoTdrConvocatoriaItem(d.Id, d.NombreArchivo, d.FechaSubida))
+            .ToListAsync(ct);
+
+        return documentos
+            .Where(d => SoportaTdr(d.NombreArchivo))
+            .OrderByDescending(d => d.FechaSubida)
+            .ToList();
+    }
+
+    public async Task<DocumentoExtraido> ExtraerTdrConvocatoriaParaEvaluacionAsync(
+        int convocatoriaId,
+        int documentoId,
+        UsuarioAutenticado actor,
+        IDocumentParserService parser,
+        CancellationToken ct = default)
+    {
+        ValidarPermisoEvaluacion(actor);
+        var documento = await db.Documentos.AsNoTracking()
+            .FirstOrDefaultAsync(d => d.Id == documentoId && d.EntidadTipo == "Convocatoria" &&
+                d.EntidadId == convocatoriaId && d.Activo, ct)
+            ?? throw new NoEncontradoException("El documento TDR no pertenece a la convocatoria seleccionada.");
+
+        if (!parser.SoportaArchivo(documento.NombreArchivo))
+            throw new ReglaNegocioException("El documento seleccionado no es un PDF o DOCX compatible.");
+
+        await using var contenido = almacen.Abrir(documento.UrlArchivo);
+        return await parser.ExtraerTextoAsync(contenido, documento.NombreArchivo, ct);
+    }
+
+    private static void ValidarPermisoEvaluacion(UsuarioAutenticado actor)
+    {
+        if (!actor.Roles.Any(rol => Politicas.Matriz[Politicas.CrearPropuestas].Contains(rol)))
+            throw new AccesoDenegadoException();
+    }
+
+    private static bool SoportaTdr(string nombreArchivo) =>
+        Path.GetExtension(nombreArchivo).Equals(".pdf", StringComparison.OrdinalIgnoreCase) ||
+        Path.GetExtension(nombreArchivo).Equals(".docx", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>La descarga exige permiso sobre la entidad y usa una URL firmada temporal.</summary>
     public async Task<EnlaceDescarga> GenerarDescargaAsync(int id, UsuarioAutenticado actor, CancellationToken ct = default)

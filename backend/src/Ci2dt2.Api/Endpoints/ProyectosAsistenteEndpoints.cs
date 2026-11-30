@@ -2,6 +2,7 @@ using System.Text.Json;
 using Ci2dt2.Api.Infraestructura;
 using Ci2dt2.Application.Asistente;
 using Ci2dt2.Application.Common;
+using Ci2dt2.Application.Convocatorias;
 using Ci2dt2.Application.Documentos;
 using Ci2dt2.Application.Seguridad;
 using Microsoft.AspNetCore.Mvc;
@@ -163,7 +164,119 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .Produces<AuditoriaBorradorResultado>()
             .Produces<ErrorApi>(StatusCodes.Status400BadRequest);
 
-        // 5. Listar borradores de proyectos en formulación
+        // 5. Evaluación comparativa del proyecto frente a los criterios de una convocatoria
+        grupo.MapGet("/convocatorias/{convocatoriaId:int}/documentos-tdr", async (
+                int convocatoriaId,
+                DocumentosService documentos,
+                HttpContext http,
+                CancellationToken ct) =>
+            {
+                var disponibles = await documentos.ListarTdrConvocatoriaParaEvaluacionAsync(
+                    convocatoriaId, http.User.UsuarioAutenticado(), ct);
+                return Results.Ok(disponibles);
+            })
+            .WithSummary("Lista los PDF/DOCX adjuntos a una convocatoria para evaluación del proyecto")
+            .RequireAuthorization(Politicas.CrearPropuestas)
+            .Produces<IReadOnlyList<DocumentoTdrConvocatoriaItem>>()
+            .Produces<ErrorApi>(StatusCodes.Status404NotFound);
+
+        grupo.MapPost("/evaluar-alineacion", async (
+                [FromBody] EvaluarAlineacionApiRequest request,
+                IAgenteFormulacionService agente,
+                BorradorProyectosService borradores,
+                ConvocatoriasService convocatorias,
+                DocumentosService documentos,
+                IDocumentParserService parser,
+                HttpContext http,
+                CancellationToken ct) =>
+            {
+                var usuario = http.User.UsuarioAutenticado();
+                var textoProyecto = request.TextoProyecto;
+                if (request.BorradorId is { } borradorId)
+                {
+                    var borrador = await borradores.ObtenerBorradorAsync(borradorId, usuario, ct);
+                    if (borrador is null)
+                        return Results.NotFound(new ErrorApi("El borrador seleccionado no existe."));
+                    textoProyecto = string.Join("\n\n", borrador.Secciones
+                        .Where(s => !string.IsNullOrWhiteSpace(s.Contenido))
+                        .OrderBy(s => s.Orden)
+                        .Select(s => $"## {s.TituloSeccion}\n{s.Contenido}"));
+                }
+                else if (request.SeccionesProyecto is { Count: > 0 })
+                {
+                    textoProyecto = string.Join("\n\n", request.SeccionesProyecto
+                        .Where(s => !string.IsNullOrWhiteSpace(s.Value))
+                        .Select(s => $"## {s.Key}\n{s.Value}"));
+                }
+
+                if (string.IsNullOrWhiteSpace(textoProyecto))
+                    return Results.BadRequest(new ErrorApi("Selecciona o carga el documento del proyecto antes de evaluar."));
+
+                var textoTdr = request.TextoTdr;
+                var nombreConvocatoria = request.NombreConvocatoria;
+                if (request.ConvocatoriaId is { } convocatoriaId)
+                {
+                    if (request.DocumentoTdrId is not { } documentoTdrId)
+                        return Results.BadRequest(new ErrorApi("Selecciona un documento TDR adjunto a la convocatoria."));
+
+                    var convocatoria = await convocatorias.ObtenerAsync(convocatoriaId, ct);
+                    if (convocatoria is null)
+                        return Results.NotFound(new ErrorApi("La convocatoria seleccionada no existe."));
+
+                    var documento = await documentos.ExtraerTdrConvocatoriaParaEvaluacionAsync(
+                        convocatoriaId, documentoTdrId, usuario, parser, ct);
+                    textoTdr = documento.TextoCompleto;
+                    nombreConvocatoria = convocatoria.Nombre;
+                }
+
+                if (string.IsNullOrWhiteSpace(textoTdr))
+                    return Results.BadRequest(new ErrorApi("Selecciona o carga los términos de referencia antes de evaluar."));
+                if (textoProyecto.Length > EvaluarAlineacionRequest.MaxCaracteresPorDocumento)
+                    return Results.BadRequest(new ErrorApi(
+                        $"El documento del proyecto supera el límite de evaluación de {EvaluarAlineacionRequest.MaxCaracteresPorDocumento:N0} caracteres."));
+                if (textoTdr.Length > EvaluarAlineacionRequest.MaxCaracteresPorDocumento)
+                    return Results.BadRequest(new ErrorApi(
+                        $"El documento TDR supera el límite de evaluación de {EvaluarAlineacionRequest.MaxCaracteresPorDocumento:N0} caracteres."));
+
+                var resultado = await agente.EvaluarAlineacionAsync(
+                    new EvaluarAlineacionRequest(textoProyecto, textoTdr, nombreConvocatoria), ct);
+                return Results.Ok(resultado);
+            })
+            .WithSummary("Compara evidencia del proyecto con criterios extraídos del TDR")
+            .RequireAuthorization(Politicas.CrearPropuestas)
+            .Produces<EvaluacionAlineacionResultado>()
+            .Produces<ErrorApi>(StatusCodes.Status400BadRequest);
+
+        grupo.MapPost("/proponer-mejora-seccion", async (
+                [FromBody] ProponerMejoraSeccionApiRequest request,
+                IAgenteFormulacionService agente,
+                CancellationToken ct) =>
+            {
+                if (string.IsNullOrWhiteSpace(request.CodigoSeccion) ||
+                    string.IsNullOrWhiteSpace(request.AccionConcreta) ||
+                    string.IsNullOrWhiteSpace(request.CriterioConvocatoria))
+                    return Results.BadRequest(new ErrorApi("Indica la sección, el criterio y la acción de mejora."));
+                if (request.ContenidoActual.Length > EvaluarAlineacionRequest.MaxCaracteresPorDocumento)
+                    return Results.BadRequest(new ErrorApi("La sección supera el tamaño máximo admitido para preparar una mejora."));
+
+                var propuesta = await agente.AplicarRecomendacionAsync(
+                    new AplicarRecomendacionRequest(
+                        request.TituloProyecto,
+                        request.CodigoSeccion,
+                        request.ContenidoActual,
+                        request.SeccionesExistentes ?? new Dictionary<string, string>(),
+                        request.AccionConcreta,
+                        request.CriterioConvocatoria,
+                        request.NombreConvocatoria),
+                    ct);
+                return Results.Ok(new { contenidoPropuesto = propuesta });
+            })
+            .WithSummary("Genera una vista previa de mejora para una sección, sin modificar el borrador")
+            .RequireAuthorization(Politicas.CrearPropuestas)
+            .Produces(StatusCodes.Status200OK)
+            .Produces<ErrorApi>(StatusCodes.Status400BadRequest);
+
+        // 8. Listar borradores de proyectos en formulación
         grupo.MapGet("/borradores", async (
                 BorradorProyectosService servicio,
                 HttpContext http,
@@ -177,7 +290,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .RequireAuthorization(Politicas.VerProyectos)
             .Produces<IReadOnlyList<BorradorResumenItem>>();
 
-        // 6. Crear nuevo borrador de proyecto
+        // 9. Crear nuevo borrador de proyecto
         grupo.MapPost("/borradores", async (
                 CrearBorradorRequest request,
                 BorradorProyectosService servicio,
@@ -193,7 +306,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .Produces(StatusCodes.Status201Created)
             .Produces<ErrorApi>(StatusCodes.Status400BadRequest);
 
-        // 7. Obtener detalle del borrador (con secciones y mensajes)
+        // 10. Obtener detalle del borrador (con secciones y mensajes)
         grupo.MapGet("/borradores/{id:int}", async (
                 int id,
                 BorradorProyectosService servicio,
@@ -209,7 +322,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .Produces<BorradorProyectoDetalle>()
             .Produces<ErrorApi>(StatusCodes.Status404NotFound);
 
-        // 8. Actualizar sección individual en el Draft Canvas
+        // 11. Actualizar sección individual en el Draft Canvas
         grupo.MapPut("/borradores/{id:int}/secciones/{codigoSeccion}", async (
                 int id,
                 string codigoSeccion,
@@ -229,7 +342,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .Produces(StatusCodes.Status204NoContent)
             .Produces<ErrorApi>(StatusCodes.Status404NotFound);
 
-        // 9. Registrar mensaje conversacional en el hilo del borrador
+        // 12. Registrar mensaje conversacional en el hilo del borrador
         grupo.MapPost("/borradores/{id:int}/mensajes", async (
                 int id,
                 AgregarMensajeBorradorRequest request,
@@ -245,7 +358,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .RequireAuthorization(Politicas.CrearPropuestas)
             .Produces(StatusCodes.Status200OK);
 
-        // 10. Asociar metadata de convocatoria / TDR analizado
+        // 13. Asociar metadata de convocatoria / TDR analizado
         grupo.MapPut("/borradores/{id:int}/convocatoria", async (
                 int id,
                 [FromBody] MetadataConvocatoriaRequest request,
@@ -266,7 +379,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
             .RequireAuthorization(Politicas.CrearPropuestas)
             .Produces(StatusCodes.Status204NoContent);
 
-        // 11. Exportar borrador consolidado a documento Word (.docx)
+        // 14. Exportar borrador consolidado a documento Word (.docx)
         grupo.MapGet("/borradores/{id:int}/exportar-docx", async (
                 int id,
                 IExportadorBorradorService exportador,
@@ -303,6 +416,24 @@ public sealed record RedactarSeccionApiRequest(
 public sealed record AuditarBorradorApiRequest(
     string TextoBorrador,
     string? ConvocatoriaMetadataJson);
+
+public sealed record EvaluarAlineacionApiRequest(
+    string? TextoProyecto,
+    IReadOnlyDictionary<string, string>? SeccionesProyecto,
+    int? BorradorId,
+    string? TextoTdr,
+    int? ConvocatoriaId,
+    int? DocumentoTdrId,
+    string? NombreConvocatoria);
+
+public sealed record ProponerMejoraSeccionApiRequest(
+    string TituloProyecto,
+    string CodigoSeccion,
+    string ContenidoActual,
+    IReadOnlyDictionary<string, string>? SeccionesExistentes,
+    string AccionConcreta,
+    string CriterioConvocatoria,
+    string? NombreConvocatoria);
 
 public sealed record MetadataConvocatoriaRequest(
     string ConvocatoriaNombre,
