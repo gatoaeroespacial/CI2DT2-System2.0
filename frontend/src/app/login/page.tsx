@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
 import logoCi2dt2 from "@/assets/img/LOGO_CI2DT2.png";
@@ -108,7 +109,15 @@ export default function PaginaLogin() {
                 <Suspense>
                   <FormularioLogin />
                 </Suspense>
-                
+                <Link
+                  href="/"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-outline-variant px-4 py-3 text-sm font-semibold text-primary transition hover:bg-surface-container focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-surface-container-lowest"
+                >
+                  <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
+                    <path d="m15 18-6-6 6-6M9 12h12" />
+                  </svg>
+                  Regresar al Portal principal
+                </Link>
               </div>
             </div>
           </section>
