@@ -10,6 +10,7 @@ import logoCi2dt2 from "@/assets/img/LOGO_CI2DT2.png";
 import { useAuth } from "@/lib/auth-store";
 import { fechaLarga } from "@/lib/fechas";
 import { menuPara, rolesDeRuta, tieneAlgunRol } from "@/lib/roles";
+import { CentroNotificaciones } from "./centro-notificaciones";
 import { Boton, Cargando, EstadoError } from "./ui";
 
 function iconoMenu(href: string) {
@@ -207,12 +208,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const permitidos = rolesDeRuta(ruta);
   const autorizado = !permitidos || tieneAlgunRol(usuario.roles, permitidos);
-  const menu = menuPara(usuario.roles);
+  const menu = menuPara(usuario.roles).filter((item) => item.href !== "/notificaciones");
 
   return (
     <div className={`flex ${ruta === "/asistente" ? "h-dvh overflow-hidden" : "min-h-screen"} flex-col md:flex-row`}>
       <aside
-        className={`${menuColapsado ? "md:w-20" : "md:w-64"} fixed inset-y-0 left-0 z-40 hidden h-dvh flex-col border-r border-primary-container bg-primary text-on-primary transition-[width] duration-300 ease-in-out md:flex`}
+        className={`${menuColapsado ? "md:w-20" : "md:w-64"} fixed inset-y-0 left-0 z-40 hidden h-dvh flex-col border-r border-primary-container bg-primary text-on-primary transition-[width] duration-300 ease-in-out ${menu.length > 0 ? "md:flex" : "md:hidden"}`}
         aria-label="Navegación lateral"
       >
         <div className={`flex h-[72px] items-center border-b border-primary-container ${menuColapsado ? "justify-center px-2" : "justify-between px-5"}`}>
@@ -277,7 +278,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      <aside className="sticky top-0 z-40 border-b border-primary-container bg-primary text-on-primary md:hidden">
+      <aside className={`sticky top-0 z-40 border-b border-primary-container bg-primary text-on-primary md:hidden ${menu.length === 0 ? "hidden" : ""}`}>
         <div className="flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <Image src={logoCi2dt2} alt="Logo CI²DT²" width={36} height={36} className="h-9 w-9 rounded-md object-contain" />
@@ -286,19 +287,21 @@ export function AppShell({ children }: { children: ReactNode }) {
               <p className="text-xs text-on-primary-container">Universidad de Caldas</p>
             </div>
           </div>
-          <button
-            type="button"
-            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
-            aria-expanded={menuAbierto}
-            aria-controls="menu-principal-movil"
-            aria-label={menuAbierto ? "Cerrar menú principal" : "Abrir menú principal"}
-            onClick={() => setMenuAbierto((v) => !v)}
-          >
-            <IconoMenu
-              nombre={menuAbierto ? "close" : "menu"}
-              className="h-6 w-6"
-            />
-          </button>
+          {menu.length > 0 && (
+            <button
+              type="button"
+              className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
+              aria-expanded={menuAbierto}
+              aria-controls="menu-principal-movil"
+              aria-label={menuAbierto ? "Cerrar menú principal" : "Abrir menú principal"}
+              onClick={() => setMenuAbierto((v) => !v)}
+            >
+              <IconoMenu
+                nombre={menuAbierto ? "close" : "menu"}
+                className="h-6 w-6"
+              />
+            </button>
+          )}
         </div>
         <nav
           id="menu-principal-movil"
@@ -326,13 +329,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      <div className={`flex min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-in-out ${menuColapsado ? "md:ml-20" : "md:ml-64"} ${ruta === "/asistente" ? "min-h-0" : ""}`}>
+      <div className={`flex min-w-0 flex-1 flex-col transition-[margin] duration-300 ease-in-out ${menu.length === 0 ? "" : menuColapsado ? "md:ml-20" : "md:ml-64"} ${ruta === "/asistente" ? "min-h-0" : ""}`}>
         <header className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/50 bg-surface-container-lowest px-4 py-3 shadow-sm md:px-8">
           <p className="rounded-lg px-3 py-2 font-body-sm text-body-sm text-on-surface-variant first-letter:uppercase">
             {fechaLarga(new Date())}
           </p>
           <div className="ml-auto flex flex-wrap items-center justify-end gap-3 sm:gap-4">
-            <Campana ruta={ruta} />
+            <CentroNotificaciones ruta={ruta} />
             <div className="max-w-48 text-right">
               <p className="truncate font-body-sm text-body-sm font-semibold text-on-surface">
                 {usuario.nombres} {usuario.apellidos}
@@ -400,32 +403,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
       </div>
     </div>
-  );
-}
-
-/** HU-22 CA-1: campana con el contador de no leídas; se consulta al cargar cada página. */
-function Campana({ ruta }: { ruta: string }) {
-  const conteo = useQuery({
-    queryKey: ["no-leidas", ruta],
-    queryFn: () => api<{ noLeidas: number }>("/notificaciones/no-leidas"),
-  });
-  const n = conteo.data?.noLeidas ?? 0;
-  return (
-    <Link
-      href="/notificaciones"
-      aria-label={`Notificaciones: ${n} sin leer`}
-      className="relative flex h-10 w-10 items-center justify-center rounded-lg bg-surface-container-low text-primary transition hover:bg-primary-fixed/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8">
-        <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-        <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-      </svg>
-      {n > 0 && (
-        <span className="absolute -right-1 -top-1 min-w-5 rounded-full border-2 border-surface-container-lowest bg-error px-1 text-center text-xs font-semibold text-on-error">
-          {n > 99 ? "99+" : n}
-        </span>
-      )}
-    </Link>
   );
 }
 
