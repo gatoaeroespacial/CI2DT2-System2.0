@@ -119,7 +119,12 @@ export default function Proyectos() {
           href="/proyectos/asistente"
           className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary-fixed/30 px-3.5 py-2 text-sm font-semibold text-primary transition-colors hover:bg-primary-fixed/50"
         >
-          <span>✨ Asistente de Formulación IA</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M7 3.5h7l4 4v3M14 3.5v4h4M7 3.5v17h5" />
+            <path d="M10 12h4M10 15.5h2" />
+            <path d="m17.5 14 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+          </svg>
+          Asistente de Formulación IA
         </Link>
         <Link href="/proyectos/nuevo" className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-on-primary transition-colors hover:bg-primary-container">
           Nueva propuesta
