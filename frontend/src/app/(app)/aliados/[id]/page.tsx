@@ -19,7 +19,7 @@ export default function EditarAliado() {
 
   return (
     <>
-      <Encabezado titulo={`Editar aliado · ${aliado.data.nombre}`} />
+      <Encabezado titulo={`Editar aliado · ${aliado.data.nombre}`} descripcion="Actualiza los datos de contacto y la información institucional del aliado." />
       <FormularioAliado
         inicial={aFormularioAliado(aliado.data)}
         textoGuardar="Guardar cambios"

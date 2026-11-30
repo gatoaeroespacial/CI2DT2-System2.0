@@ -14,7 +14,7 @@ export default function NuevoUsuario() {
 
   return (
     <>
-      <Encabezado titulo="Nuevo usuario" />
+      <Encabezado titulo="Nuevo usuario" descripcion="Crea una cuenta, asigna los permisos necesarios y define una contraseña inicial." />
       <FormularioUsuario
         textoGuardar="Crear usuario"
         onGuardar={async (datos) => {

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, apiAuth, renovarSesion } from "@/lib/api";
+import { ApiError, api, apiAuth, renovarSesion } from "@/lib/api";
 import logoCi2dt2 from "@/assets/img/LOGO_CI2DT2.png";
 import { useAuth } from "@/lib/auth-store";
 import { fechaLarga } from "@/lib/fechas";
@@ -212,10 +212,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className={`flex ${ruta === "/asistente" ? "h-dvh overflow-hidden" : "min-h-screen"} flex-col md:flex-row`}>
       <aside
-        className={`${menuColapsado ? "md:w-20" : "md:w-64"} fixed inset-y-0 left-0 z-40 hidden h-dvh flex-col border-r border-slate-200 bg-emerald-950 text-emerald-50 transition-[width] duration-300 ease-in-out md:flex`}
+        className={`${menuColapsado ? "md:w-20" : "md:w-64"} fixed inset-y-0 left-0 z-40 hidden h-dvh flex-col border-r border-primary-container bg-primary text-on-primary transition-[width] duration-300 ease-in-out md:flex`}
         aria-label="Navegación lateral"
       >
-        <div className={`flex h-[72px] items-center border-b border-emerald-900 ${menuColapsado ? "justify-center px-2" : "justify-between px-5"}`}>
+        <div className={`flex h-[72px] items-center border-b border-primary-container ${menuColapsado ? "justify-center px-2" : "justify-between px-5"}`}>
           <div className="flex min-w-0 items-center gap-3">
             <Image
               src={logoCi2dt2}
@@ -227,13 +227,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             {!menuColapsado && (
               <div className="min-w-0">
                 <p className="text-lg font-semibold leading-tight">CI²DT²</p>
-                <p className="truncate text-xs text-emerald-200">Universidad de Caldas</p>
+                <p className="truncate text-xs text-on-primary-container">Universidad de Caldas</p>
               </div>
             )}
           </div>
           <button
             type="button"
-            className="absolute bottom-4 left-1/2 hidden -translate-x-1/2 rounded-md p-2 text-emerald-100 hover:bg-emerald-900 md:block"
+            className="absolute bottom-4 left-1/2 hidden min-h-11 min-w-11 -translate-x-1/2 items-center justify-center rounded-lg text-on-primary hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary md:flex"
             aria-expanded={!menuColapsado}
             aria-controls="menu-principal"
             aria-label={menuColapsado ? "Expandir menú principal" : "Colapsar menú principal"}
@@ -257,14 +257,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     aria-current={activo ? "page" : undefined}
                     onClick={() => setMenuAbierto(false)}
                     title={menuColapsado ? item.etiqueta : undefined}
-                    className={`group relative flex rounded-md py-2 text-sm ${menuColapsado ? "justify-center px-2" : "items-center gap-3 px-3"} ${activo ? "bg-emerald-800 font-medium" : "hover:bg-emerald-900"}`}
+                    className={`group relative flex min-h-11 items-center rounded-lg py-2 text-sm transition-colors ${menuColapsado ? "justify-center px-2" : "gap-3 px-3"} ${activo ? "bg-primary-container font-semibold" : "text-on-primary hover:bg-primary-container/80"}`}
                   >
                     <IconoMenu nombre={iconoMenu(item.href)} className="h-5 w-5 shrink-0" />
                     {!menuColapsado && <span>{item.etiqueta}</span>}
                     {menuColapsado && (
                       <span
                         role="tooltip"
-                        className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-xs font-normal text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                        className="pointer-events-none absolute left-[calc(100%+8px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-on-surface px-3 py-2 text-xs font-normal text-surface opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                       >
                         {item.etiqueta}
                       </span>
@@ -277,18 +277,18 @@ export function AppShell({ children }: { children: ReactNode }) {
         </nav>
       </aside>
 
-      <aside className="sticky top-0 z-40 border-b border-slate-200 bg-emerald-950 text-emerald-50 md:hidden">
+      <aside className="sticky top-0 z-40 border-b border-primary-container bg-primary text-on-primary md:hidden">
         <div className="flex h-16 items-center justify-between px-4">
           <div className="flex items-center gap-3">
             <Image src={logoCi2dt2} alt="Logo CI²DT²" width={36} height={36} className="h-9 w-9 rounded-md object-contain" />
             <div>
               <p className="text-base font-semibold leading-tight">CI²DT²</p>
-              <p className="text-[10px] text-emerald-200">Universidad de Caldas</p>
+              <p className="text-xs text-on-primary-container">Universidad de Caldas</p>
             </div>
           </div>
           <button
             type="button"
-            className="rounded-md p-2"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-primary-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-primary"
             aria-expanded={menuAbierto}
             aria-controls="menu-principal-movil"
             aria-label={menuAbierto ? "Cerrar menú principal" : "Abrir menú principal"}
@@ -303,7 +303,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <nav
           id="menu-principal-movil"
           aria-label="Menú principal móvil"
-          className={`${menuAbierto ? "block" : "hidden"} border-t border-emerald-900 px-3 pb-4 pt-2`}
+          className={`${menuAbierto ? "block" : "hidden"} border-t border-primary-container px-3 pb-4 pt-2`}
         >
           <ul className="flex flex-col gap-1">
             {menu.map((item) => {
@@ -314,7 +314,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     href={item.href}
                     aria-current={activo ? "page" : undefined}
                     onClick={() => setMenuAbierto(false)}
-                    className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm ${activo ? "bg-emerald-800 font-medium" : "hover:bg-emerald-900"}`}
+                    className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors ${activo ? "bg-primary-container font-semibold" : "text-on-primary hover:bg-primary-container/80"}`}
                   >
                     <IconoMenu nombre={iconoMenu(item.href)} className="h-5 w-5 shrink-0" />
                     <span>{item.etiqueta}</span>
@@ -343,7 +343,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               ref={botonCerrarSesionRef}
               type="button"
               onClick={() => setConfirmarCierreSesion(true)}
-              className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-surface px-4 py-2 text-sm font-semibold text-primary shadow-sm transition hover:border-error hover:bg-error hover:text-on-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-surface-container-lowest px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:border-error hover:bg-error-container hover:text-on-error-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
               Cerrar sesión
             </button>
@@ -379,7 +379,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   ref={botonCancelarCierreRef}
                   type="button"
                   onClick={() => setConfirmarCierreSesion(false)}
-                  className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-surface px-4 py-2 text-sm font-semibold text-primary shadow-sm transition hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-outline-variant bg-surface px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   No, continuar
                 </button>
@@ -390,7 +390,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     setConfirmarCierreSesion(false);
                     await cerrarSesion();
                   }}
-                  className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-error bg-error px-4 py-2 text-sm font-semibold text-on-error shadow-sm transition hover:bg-error/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error"
+                  className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-error bg-error px-4 py-2.5 text-sm font-semibold text-on-error transition-colors hover:bg-error/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error"
                 >
                   Sí, cerrar sesión
                 </button>
@@ -432,37 +432,70 @@ function Campana({ ruta }: { ruta: string }) {
 /** Ley 1581 de 2012: aceptación de la política de tratamiento de datos vigente. */
 function AvisoPoliticaDatos() {
   const queryClient = useQueryClient();
+  const dialogoRef = useRef<HTMLDivElement>(null);
+  const enlacePoliticaRef = useRef<HTMLAnchorElement>(null);
   const estado = useQuery({
     queryKey: ["consentimiento"],
     queryFn: () => api<{ politicaId: number | null; version: string | null; textoUrl: string | null; aceptado: boolean }>("/consentimientos/estado"),
     staleTime: Infinity,
   });
   const [guardando, setGuardando] = useState(false);
+  const [errorAceptar, setErrorAceptar] = useState("");
+  const politicaAceptada = estado.data?.aceptado;
+
+  useEffect(() => {
+    if (politicaAceptada !== false) return;
+    const dialogo = dialogoRef.current;
+    enlacePoliticaRef.current?.focus();
+    if (!dialogo) return;
+
+    const manejarTabulacion = (evento: KeyboardEvent) => {
+      if (evento.key !== "Tab") return;
+      const enfocables = Array.from(dialogo.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)'));
+      const primero = enfocables[0];
+      const ultimo = enfocables[enfocables.length - 1];
+      if (evento.shiftKey && document.activeElement === primero) {
+        evento.preventDefault();
+        ultimo?.focus();
+      } else if (!evento.shiftKey && document.activeElement === ultimo) {
+        evento.preventDefault();
+        primero?.focus();
+      }
+    };
+
+    window.addEventListener("keydown", manejarTabulacion);
+    return () => window.removeEventListener("keydown", manejarTabulacion);
+  }, [politicaAceptada]);
+
   if (!estado.data || estado.data.aceptado) return null;
 
   const aceptar = async () => {
     setGuardando(true);
+    setErrorAceptar("");
     try {
       await api("/consentimientos", { method: "POST" });
       await queryClient.invalidateQueries({ queryKey: ["consentimiento"] });
+    } catch (error) {
+      setErrorAceptar(error instanceof ApiError ? error.message : "No pudimos registrar la aceptación. Revisa tu conexión e inténtalo de nuevo.");
     } finally {
       setGuardando(false);
     }
   };
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="titulo-politica" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-      <div className="max-w-lg rounded-lg bg-white p-6 shadow-xl">
-        <h2 id="titulo-politica" className="text-lg font-semibold text-slate-900">Política de tratamiento de datos personales</h2>
-        <p className="mt-2 text-sm text-slate-700">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/50 p-4">
+      <div ref={dialogoRef} role="dialog" aria-modal="true" aria-labelledby="titulo-politica" aria-describedby="descripcion-politica" className="w-full max-w-lg rounded-xl bg-surface-container-lowest p-6 shadow-xl">
+        <h2 id="titulo-politica" className="font-headline-sm text-headline-sm font-semibold text-on-surface">Política de tratamiento de datos personales</h2>
+        <p id="descripcion-politica" className="mt-2 text-sm leading-relaxed text-on-surface-variant">
           Para usar la plataforma debe aceptar la política de tratamiento de datos personales de la Universidad de Caldas
           (versión {estado.data.version}), conforme a la Ley 1581 de 2012.
         </p>
-        <a href={estado.data.textoUrl ?? "/politica-datos"} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-sm text-emerald-800 hover:underline">
+        <a ref={enlacePoliticaRef} href={estado.data.textoUrl ?? "/politica-datos"} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           Leer la política
         </a>
+        {errorAceptar && <p role="alert" className="mt-3 rounded-lg bg-error-container px-3 py-2 text-sm text-on-error-container">{errorAceptar}</p>}
         <div className="mt-4 flex justify-end">
-          <Boton disabled={guardando} onClick={aceptar}>Acepto la política</Boton>
+          <Boton disabled={guardando} onClick={() => void aceptar()}>{guardando ? "Registrando…" : "Acepto la política y continuar"}</Boton>
         </div>
       </div>
     </div>

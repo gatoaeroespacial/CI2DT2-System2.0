@@ -30,10 +30,10 @@ type Avance = {
 type HitoOpcion = { id: number; titulo: string; estado: string };
 
 const coloresValidacion: Record<string, string> = {
-  Pendiente: "bg-amber-100 text-amber-900",
-  Validado: "bg-emerald-100 text-emerald-900",
-  Rechazado: "bg-red-100 text-red-900",
-  "Validado por el IP": "bg-sky-100 text-sky-900",
+  Pendiente: "bg-warning-container text-on-warning-container",
+  Validado: "bg-success-container text-on-success-container",
+  Rechazado: "bg-error-container text-on-error-container",
+  "Validado por el IP": "bg-info-container text-on-info-container",
 };
 
 /**
@@ -77,9 +77,9 @@ export function Avances({ proyecto, puedeRegistrar }: { proyecto: ProyectoDetall
   if (avances.isError) return <EstadoError mensaje={avances.error.message} onReintentar={() => avances.refetch()} />;
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
       {proyecto.estadoId !== 6 && (
-        <p className="text-sm text-slate-600">Los avances se registran cuando el proyecto está &quot;En ejecución&quot;.</p>
+        <p className="text-sm text-on-surface-variant">Los avances se registran cuando el proyecto está &quot;En ejecución&quot;.</p>
       )}
       {avances.data.length === 0 ? (
         <EstadoVacio titulo="El proyecto no tiene avances registrados" />
@@ -89,11 +89,11 @@ export function Avances({ proyecto, puedeRegistrar }: { proyecto: ProyectoDetall
             const esAutor = a.autorId === usuario?.id;
             const editable = esAutor && proyecto.estadoId === 6 && (a.estadoValidacion === "Pendiente" || a.estadoValidacion === "Rechazado");
             return (
-              <li key={a.id} className="rounded-md border border-slate-200 p-4">
+              <li key={a.id} className="rounded-md border border-outline-variant p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium text-slate-900">{a.titulo}</p>
-                    <p className="text-xs text-slate-600">
+                    <p className="font-medium text-on-surface">{a.titulo}</p>
+                    <p className="text-xs text-on-surface-variant">
                       {a.autor} · {fechaCortaUtc(a.fechaCaptura)}{a.hito ? ` · Hito: ${a.hito}` : ""}
                     </p>
                   </div>
@@ -104,12 +104,12 @@ export function Avances({ proyecto, puedeRegistrar }: { proyecto: ProyectoDetall
                     </span>
                   </div>
                 </div>
-                {a.descripcion && <p className="mt-2 whitespace-pre-line text-sm text-slate-800">{a.descripcion}</p>}
+                {a.descripcion && <p className="mt-2 whitespace-pre-line text-sm text-on-surface">{a.descripcion}</p>}
                 {a.adjuntos.length > 0 && (
                   <ul className="mt-2 flex flex-wrap gap-3 text-sm">
                     {a.adjuntos.map((ad) => (
                       <li key={ad.id}>
-                        <button type="button" className="text-emerald-800 hover:underline"
+                        <button type="button" className="text-primary hover:underline"
                           onClick={() => descargarAdjunto(ad.id).catch((e: Error) => toast.error(e.message))}>
                           {ad.nombre}
                         </button>
@@ -118,7 +118,7 @@ export function Avances({ proyecto, puedeRegistrar }: { proyecto: ProyectoDetall
                   </ul>
                 )}
                 {a.validaciones.length > 0 && (
-                  <ol className="mt-2 flex flex-col gap-1 border-l-2 border-slate-200 pl-3 text-xs text-slate-700">
+                  <ol className="mt-2 flex flex-col gap-1 border-l-2 border-outline-variant pl-3 text-xs text-on-surface">
                     {a.validaciones.map((v) => (
                       <li key={v.id}>
                         {fechaCortaUtc(v.fecha)} · {v.resultado} por {v.validador} ({v.rolValidador}){v.observaciones ? `: ${v.observaciones}` : ""}
@@ -128,7 +128,7 @@ export function Avances({ proyecto, puedeRegistrar }: { proyecto: ProyectoDetall
                 )}
                 <div className="mt-2 flex flex-wrap gap-3 text-sm">
                   {editable && (
-                    <button type="button" className="text-emerald-800 hover:underline" onClick={() => setEdicion(a)}>
+                    <button type="button" className="text-primary hover:underline" onClick={() => setEdicion(a)}>
                       {a.estadoValidacion === "Rechazado" ? "Corregir" : "Editar"}
                     </button>
                   )}
@@ -167,12 +167,12 @@ export function Validar({ avance, onTerminar }: { avance: { id: number; estadoVa
   });
   if (!abierto)
     return (
-      <button type="button" className="mt-2 text-sm text-sky-800 hover:underline" onClick={() => setAbierto(true)}>
+      <button type="button" className="mt-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-semibold text-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={() => setAbierto(true)}>
         Validar o rechazar
       </button>
     );
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-md bg-slate-50 p-3">
+    <div className="mt-2 flex flex-col gap-2 rounded-md bg-surface-container-low p-3">
       <Campo id={`obs-${avance.id}`} etiqueta="Observaciones (obligatorias para rechazar)">
         <textarea id={`obs-${avance.id}`} rows={2} className={claseEntrada} value={observaciones} onChange={(e) => setObservaciones(e.target.value)} />
       </Campo>
@@ -244,8 +244,8 @@ function FormularioAvance({ proyectoId, avance, onTerminar }: { proyectoId: numb
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="mt-3 flex flex-col gap-3 border-t border-slate-100 pt-4">
-      <h3 className="text-sm font-semibold text-slate-800">{avance ? "Corregir avance" : "Nuevo avance"}</h3>
+    <form onSubmit={enviar} noValidate className="mt-3 flex flex-col gap-3 border-t border-outline-variant pt-4">
+      <h3 className="text-sm font-semibold text-on-surface">{avance ? "Corregir avance" : "Nuevo avance"}</h3>
       <ErrorFormulario mensaje={error} />
       <div className="grid gap-3 md:grid-cols-3">
         <Campo id="titulo-avance" etiqueta="Título" obligatorio>

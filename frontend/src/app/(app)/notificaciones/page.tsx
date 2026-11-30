@@ -37,7 +37,14 @@ export default function Notificaciones() {
     queryClient.invalidateQueries({ queryKey: ["no-leidas"] });
   };
 
-  const leer = useMutation({ mutationFn: (id: number) => api(`/notificaciones/${id}/leer`, { method: "POST" }), onSuccess: refrescar });
+  const leer = useMutation({
+    mutationFn: (id: number) => api(`/notificaciones/${id}/leer`, { method: "POST" }),
+    onSuccess: () => {
+      toast.success("La notificación quedó marcada como leída");
+      refrescar();
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const leerTodas = useMutation({
     mutationFn: () => api("/notificaciones/leer-todas", { method: "POST" }),
     onSuccess: () => {
@@ -47,9 +54,15 @@ export default function Notificaciones() {
     onError: (e) => toast.error(e.message),
   });
 
-  const abrir = async (n: Notificacion) => {
-    if (!n.leida) await leer.mutateAsync(n.id).catch(() => undefined);
-    if (n.ruta) router.push(n.ruta);
+  const abrir = (n: Notificacion) => {
+    const navegar = () => {
+      if (n.ruta) router.push(n.ruta);
+    };
+    if (n.leida) {
+      navegar();
+      return;
+    }
+    leer.mutate(n.id, { onSuccess: navegar });
   };
 
   const datos = bandeja.data;
@@ -57,10 +70,10 @@ export default function Notificaciones() {
 
   return (
     <>
-      <Encabezado titulo="Notificaciones">
+      <Encabezado titulo="Notificaciones" descripcion="Revisa los avisos y abre cada uno para consultar el proyecto o la tarea relacionada.">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input type="checkbox" checked={soloNoLeidas} onChange={(e) => { setSoloNoLeidas(e.target.checked); setPagina(1); }} />
+          <label className="flex min-h-11 items-center gap-2 text-sm font-medium text-on-surface">
+            <input className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" type="checkbox" checked={soloNoLeidas} onChange={(e) => { setSoloNoLeidas(e.target.checked); setPagina(1); }} />
             Solo no leídas
           </label>
           <Boton variante="secundario" disabled={!datos?.noLeidas || leerTodas.isPending} onClick={() => leerTodas.mutate()}>
@@ -73,28 +86,34 @@ export default function Notificaciones() {
       ) : bandeja.isError ? (
         <EstadoError mensaje={bandeja.error.message} onReintentar={() => bandeja.refetch()} />
       ) : datos!.pagina.items.length === 0 ? (
-        <EstadoVacio titulo={soloNoLeidas ? "No tiene notificaciones sin leer" : "No tiene notificaciones"} />
+        <EstadoVacio
+          titulo={soloNoLeidas ? "No tiene notificaciones sin leer" : "No tiene notificaciones"}
+          descripcion={soloNoLeidas ? "Cuando llegue un aviso nuevo, aparecerá aquí." : "Los avisos sobre proyectos y tareas aparecerán aquí."}
+        />
       ) : (
         <>
-          <p className="mb-3 text-sm text-slate-600">{datos!.noLeidas} sin leer</p>
+          <p role="status" className="mb-3 text-sm font-medium text-on-surface-variant">{datos!.noLeidas} notificaciones sin leer</p>
           <ul className="flex flex-col gap-2">
             {datos!.pagina.items.map((n) => (
               <li key={n.id}>
                 <button
                   type="button"
                   onClick={() => abrir(n)}
-                  className={`w-full rounded-lg border px-4 py-3 text-left hover:bg-slate-50 ${n.leida ? "border-slate-200 bg-white" : "border-emerald-300 bg-emerald-50"}`}
+                  className={`w-full rounded-xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${n.leida ? "border-outline-variant/60 bg-surface-container-lowest hover:bg-surface-container-low" : "border-info/40 bg-info-container/30 hover:bg-info-container/50"}`}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className={`text-sm ${n.leida ? "text-slate-800" : "font-semibold text-slate-900"}`}>{n.titulo}</span>
-                    <span className="text-xs text-slate-500">{fechaHora(n.fecha)}</span>
+                    <span className={`text-sm ${n.leida ? "font-medium text-on-surface" : "font-semibold text-on-surface"}`}>{n.titulo}</span>
+                    <span className="text-sm text-on-surface-variant">{fechaHora(n.fecha)}</span>
                   </div>
-                  <p className="mt-1 text-sm text-slate-700">{n.mensaje}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">{n.mensaje}</p>
+                  <span className={`mt-3 inline-flex min-h-7 items-center rounded-full px-3 py-1 text-xs font-semibold ${n.leida ? "bg-surface-container text-on-surface-variant" : "bg-info-container text-on-info-container"}`}>
+                    {n.leida ? "Leída" : "Sin leer"}
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
-          <nav aria-label="Paginación" className="mt-4 flex items-center justify-between text-sm text-slate-600">
+          <nav aria-label="Paginación" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-on-surface-variant">
             <span>Página {datos!.pagina.paginaActual} de {totalPaginas}</span>
             <div className="flex gap-2">
               <Boton variante="secundario" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>Anterior</Boton>

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Autocompletar, buscarAliados, ErrorFormulario } from "@/components/controles";
+import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, json } from "@/lib/api";
 import {
@@ -86,9 +87,15 @@ export function Financiacion({ proyectoId, puedeEditar }: { proyectoId: string; 
           className: "whitespace-nowrap",
           celda: (f: Fuente) => (
             <div className="flex gap-2">
-              <button type="button" className="text-sm text-emerald-800 hover:underline" onClick={() => setEdicion(f)}>Editar</button>
-              <button type="button" className="text-sm text-red-700 hover:underline"
-                onClick={() => window.confirm("¿Eliminar esta fuente?") && eliminar.mutate(f)}>Eliminar</button>
+              <button type="button" className="text-sm text-primary hover:underline" onClick={() => setEdicion(f)}>Editar</button>
+              <ConfirmacionAccion
+                etiqueta="Eliminar"
+                titulo="Eliminar fuente de financiación"
+                descripcion="La fuente se quitará del proyecto. Esta acción no se puede deshacer."
+                textoConfirmar="Sí, eliminar fuente"
+                disabled={eliminar.isPending}
+                onConfirmar={() => eliminar.mutate(f)}
+              />
             </div>
           ),
         }]
@@ -96,7 +103,7 @@ export function Financiacion({ proyectoId, puedeEditar }: { proyectoId: string; 
   ];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
       {d.fuentes.length === 0 ? <EstadoVacio titulo="El proyecto no tiene fuentes registradas" /> : <Tabla columnas={columnas} filas={d.fuentes} clave={(f) => f.id} />}
       <div className="grid gap-4 text-sm md:grid-cols-3">
         <Totales titulo="Por tipo de fuente" totales={d.porTipoFuente} />
@@ -108,7 +115,7 @@ export function Financiacion({ proyectoId, puedeEditar }: { proyectoId: string; 
         </dl>
       </div>
       {d.diferencia !== null && d.diferencia !== 0 && (
-        <p role="status" className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p role="status" className="rounded-lg border border-warning/20 bg-warning-container px-3 py-2 text-sm text-on-warning-container">
           La suma de las fuentes no coincide con el presupuesto total del proyecto (diferencia de {formatoCop(d.diferencia)}).
         </p>
       )}
@@ -135,8 +142,8 @@ export function Financiacion({ proyectoId, puedeEditar }: { proyectoId: string; 
 function Totales({ titulo, totales }: { titulo: string; totales: Total[] }) {
   return (
     <dl className="flex flex-col gap-1">
-      <dt className="font-medium text-slate-700">{titulo}</dt>
-      {totales.length === 0 && <dd className="text-slate-500">—</dd>}
+      <dt className="font-medium text-on-surface">{titulo}</dt>
+      {totales.length === 0 && <dd className="text-on-surface-variant">—</dd>}
       {totales.map((t) => (
         <dd key={t.categoria} className="flex justify-between">
           <span>{t.categoria}</span>
@@ -181,8 +188,8 @@ function FormularioFuente({ proyectoId, fuente, onTerminar }: { proyectoId: stri
   );
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-      <h3 className="text-sm font-semibold text-slate-800">{fuente ? "Editar fuente" : "Nueva fuente"}</h3>
+    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+      <h3 className="text-sm font-semibold text-on-surface">{fuente ? "Editar fuente" : "Nueva fuente"}</h3>
       <ErrorFormulario mensaje={errors.root?.message} />
       <div className="grid gap-3 md:grid-cols-4">
         {selector("tipoFuente", "Tipo de fuente", TIPOS_FUENTE)}
@@ -193,7 +200,8 @@ function FormularioFuente({ proyectoId, fuente, onTerminar }: { proyectoId: stri
             render={({ field }) => (
               <Autocompletar id="aliadoId" valor={field.value} etiquetaInicial={fuente?.aliado ?? undefined}
                 onCambio={(v) => field.onChange(v)} buscar={buscarAliados} claveConsulta="buscar-aliados"
-                placeholder="Nombre o NIT" invalido={!!errors.aliadoId} />
+                placeholder="Nombre o NIT" invalido={!!errors.aliadoId}
+                aria-describedby={errors.aliadoId ? "aliadoId-error" : undefined} />
             )}
           />
         </Campo>
@@ -208,7 +216,7 @@ function FormularioFuente({ proyectoId, fuente, onTerminar }: { proyectoId: stri
             <input id="tasaCambio" type="number" min={0} step="0.0001" className={claseEntrada} {...register("tasaCambio")} />
           </Campo>
         )}
-        <div className="flex flex-col justify-end text-sm text-slate-700">
+        <div className="flex flex-col justify-end text-sm text-on-surface">
           <span className="font-medium">Equivalente en pesos</span>
           <span>{formatoCop(enCop(monto === "" ? null : Number(monto), moneda, tasa === "" ? null : Number(tasa)))}</span>
         </div>

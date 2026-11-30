@@ -393,23 +393,23 @@ export default function AsistenteFormulacionPage() {
   return (
     <div className="flex flex-col gap-6">
       {/* 1. Encabezado de Navegación y Contexto */}
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-outline-variant pb-4 sm:flex-row sm:items-center">
         <div>
-          <div className="flex items-center gap-2 text-xs text-slate-500">
+          <div className="flex items-center gap-2 text-xs text-on-surface-variant">
             <Link href="/proyectos" className="hover:underline">
               Proyectos
             </Link>
             <span>/</span>
-            <span className="font-semibold text-emerald-800">Asistente de Formulación IA</span>
+            <span className="font-semibold text-primary">Asistente de Formulación IA</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">{tituloTentativo}</h1>
-          <p className="text-xs text-slate-600">
-            Investigador: <span className="font-medium text-slate-800">{usuario ? `${usuario.nombres} ${usuario.apellidos}` : "Investigador"}</span> | Línea:{" "}
-            <span className="font-medium text-emerald-800">{lineaInvestigacion ?? "CI²DT²"}</span>
+          <h1 className="text-2xl font-bold tracking-tight text-on-surface">{tituloTentativo}</h1>
+          <p className="text-xs text-on-surface-variant">
+            Investigador: <span className="font-medium text-on-surface">{usuario ? `${usuario.nombres} ${usuario.apellidos}` : "Investigador"}</span> | Línea:{" "}
+            <span className="font-medium text-primary">{lineaInvestigacion ?? "CI²DT²"}</span>
             {convocatoriaNombre && (
               <>
                 {" "}
-                | Convocatoria: <span className="font-medium text-slate-800">{convocatoriaNombre}</span>
+                | Convocatoria: <span className="font-medium text-on-surface">{convocatoriaNombre}</span>
               </>
             )}
           </p>
@@ -417,7 +417,7 @@ export default function AsistenteFormulacionPage() {
 
         <div className="flex flex-wrap items-center gap-2">
           {borradorId && (
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800 border border-emerald-200">
+            <span className="rounded-full bg-primary-fixed/30 px-3 py-1 text-xs font-semibold text-primary border border-primary-fixed">
               Borrador #{borradorId} Guardado
             </span>
           )}
@@ -441,7 +441,7 @@ export default function AsistenteFormulacionPage() {
           </Boton>
           <Link
             href="/proyectos"
-            className="inline-flex items-center justify-center rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50"
+            className="inline-flex items-center justify-center rounded-md border border-outline-variant bg-surface-container-lowest px-4 py-2 text-sm font-medium text-on-surface hover:bg-surface-container-low"
           >
             Salir a Proyectos
           </Link>
@@ -452,13 +452,13 @@ export default function AsistenteFormulacionPage() {
       {notificacionExito && (
         <div
           role="status"
-          className="flex items-center justify-between rounded-md border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900 shadow-sm animate-pulse"
+          className="flex items-center justify-between rounded-md border border-primary-fixed bg-primary-fixed/30 px-4 py-3 text-sm font-medium text-primary shadow-sm animate-pulse"
         >
           <span>✨ {notificacionExito}</span>
           <button
             type="button"
             onClick={() => setNotificacionExito(null)}
-            className="text-emerald-700 hover:text-emerald-900 text-xs uppercase font-bold"
+            className="text-primary hover:text-primary text-xs uppercase font-bold"
           >
             Cerrar
           </button>
@@ -466,7 +466,7 @@ export default function AsistenteFormulacionPage() {
       )}
 
       {errorLocal && (
-        <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-800">
+        <div role="alert" className="rounded-md border border-error/30 bg-error-container p-3 text-sm text-error">
           {errorLocal}
         </div>
       )}
@@ -474,14 +474,14 @@ export default function AsistenteFormulacionPage() {
       {/* 2. Layout Dual-Pane: Chat Interactivo (Izquierda) + Draft Canvas (Derecha) */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* PANEL IZQUIERDO: CHAT, INGESTA E INTERACCIÓN (5 columnas) */}
-        <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-sm lg:col-span-5 h-[calc(100vh-14rem)] min-h-[580px]">
+        <div className="flex flex-col rounded-lg border border-outline-variant bg-surface-container-lowest shadow-sm lg:col-span-5 h-[calc(100vh-14rem)] min-h-[580px]">
           {/* Header del Panel */}
-          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-outline-variant bg-surface-container-low px-4 py-3">
             <div className="flex items-center gap-2">
-              <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-600 animate-pulse" />
-              <h2 className="text-sm font-semibold text-slate-800">Asistente de Formulación</h2>
+              <span className="flex h-2.5 w-2.5 rounded-full bg-secondary animate-pulse" />
+              <h2 className="text-sm font-semibold text-on-surface">Asistente de Formulación</h2>
             </div>
-            <div className="flex items-center gap-1.5 text-xs text-slate-500">
+            <div className="flex items-center gap-1.5 text-xs text-on-surface-variant">
               <span className="capitalize">{pasoActivo}</span>
             </div>
           </div>
@@ -489,11 +489,11 @@ export default function AsistenteFormulacionPage() {
           {/* Área de Mensajes y Formularios de Etapa */}
           <div className="flex-1 overflow-y-auto p-4 space-y-4 text-sm">
             {/* Mensaje de Bienvenida */}
-            <div className="rounded-lg bg-slate-50 p-3.5 text-slate-700 border border-slate-200">
-              <p className="font-semibold text-slate-900 mb-1">
+            <div className="rounded-lg bg-surface-container-low p-3.5 text-on-surface border border-outline-variant">
+              <p className="font-semibold text-on-surface mb-1">
                 ¡Hola, {usuario ? `${usuario.nombres} ${usuario.apellidos}` : "Investigador"}!
               </p>
-              <p className="text-xs text-slate-600 mb-3">
+              <p className="text-xs text-on-surface-variant mb-3">
                 Soy tu Asistente Científico para estructurar y redactar propuestas de investigación. Para comenzar:
               </p>
               <div className="flex flex-col gap-2">
@@ -503,10 +503,10 @@ export default function AsistenteFormulacionPage() {
                     setTipoCarga("tdr");
                     inputArchivoRef.current?.click();
                   }}
-                  className="flex items-center justify-between rounded-md border border-emerald-300 bg-white p-2.5 text-left text-xs font-medium text-emerald-800 hover:bg-emerald-50 transition-colors shadow-sm"
+                  className="flex items-center justify-between rounded-md border border-primary-fixed bg-surface-container-lowest p-2.5 text-left text-xs font-medium text-primary hover:bg-primary-fixed/30 transition-colors shadow-sm"
                 >
                   <span>📄 Subir Términos de Referencia (TDR)</span>
-                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded font-mono">
+                  <span className="text-[10px] bg-primary-fixed/30 text-primary px-1.5 py-0.5 rounded font-mono">
                     PDF / DOCX
                   </span>
                 </button>
@@ -516,17 +516,17 @@ export default function AsistenteFormulacionPage() {
                     setTipoCarga("borrador");
                     inputArchivoRef.current?.click();
                   }}
-                  className="flex items-center justify-between rounded-md border border-slate-300 bg-white p-2.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                  className="flex items-center justify-between rounded-md border border-outline-variant bg-surface-container-lowest p-2.5 text-left text-xs font-medium text-on-surface hover:bg-surface-container-low transition-colors"
                 >
                   <span>📝 Importar un Borrador Previo</span>
-                  <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-mono">
+                  <span className="text-[10px] bg-surface-container text-on-surface-variant px-1.5 py-0.5 rounded font-mono">
                     Gap Analysis
                   </span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setMostrarModalIdeaPropia(true)}
-                  className="flex items-center justify-between rounded-md border border-dashed border-slate-300 bg-white p-2 text-left text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  className="flex items-center justify-between rounded-md border border-dashed border-outline-variant bg-surface-container-lowest p-2 text-left text-xs font-medium text-on-surface-variant hover:bg-surface-container-low"
                 >
                   <span>💡 Comenzar con mi propia idea personalizada</span>
                 </button>
@@ -548,11 +548,11 @@ export default function AsistenteFormulacionPage() {
 
             {/* Archivo Seleccionado pendiente de procesamiento */}
             {archivoSeleccionado && (
-              <div className="rounded-lg border border-emerald-300 bg-emerald-50/70 p-3 text-xs">
-                <p className="font-semibold text-emerald-900 mb-1">
+              <div className="rounded-lg border border-primary-fixed bg-primary-fixed/30/70 p-3 text-xs">
+                <p className="font-semibold text-primary mb-1">
                   Archivo listo para {tipoCarga === "tdr" ? "análisis de TDR" : "auditoría de borrador"}:
                 </p>
-                <p className="text-emerald-800 font-mono mb-2">
+                <p className="text-primary font-mono mb-2">
                   {archivoSeleccionado.name} ({(archivoSeleccionado.size / (1024 * 1024)).toFixed(2)} MB)
                 </p>
                 <div className="flex gap-2">
@@ -573,21 +573,21 @@ export default function AsistenteFormulacionPage() {
 
             {/* Tarjeta de Resumen Ejecutivo de la Convocatoria si existe */}
             {convocatoriaResumen && (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs space-y-2">
-                <div className="flex items-center justify-between border-b border-slate-200 pb-1.5">
-                  <span className="font-bold text-slate-900 uppercase tracking-wide">
+              <div className="rounded-lg border border-outline-variant bg-surface-container-low p-3 text-xs space-y-2">
+                <div className="flex items-center justify-between border-b border-outline-variant pb-1.5">
+                  <span className="font-bold text-on-surface uppercase tracking-wide">
                     {convocatoriaResumen.entidad}
                   </span>
-                  <span className="rounded bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
+                  <span className="rounded bg-primary-fixed/30 px-2 py-0.5 text-[10px] font-semibold text-primary">
                     Tope: {convocatoriaResumen.montoMaximo ?? "Consultar"}
                   </span>
                 </div>
-                <p className="text-slate-700">{convocatoriaResumen.objetivoConvocatoria}</p>
+                <p className="text-on-surface">{convocatoriaResumen.objetivoConvocatoria}</p>
                 <div>
-                  <span className="font-semibold text-slate-800 block mb-1">Rubros Financiables:</span>
+                  <span className="font-semibold text-on-surface block mb-1">Rubros Financiables:</span>
                   <div className="flex flex-wrap gap-1">
                     {convocatoriaResumen.rubrosFinanciables.map((rubro, idx) => (
-                      <span key={idx} className="rounded-md bg-white border border-slate-200 px-2 py-0.5 text-[11px]">
+                      <span key={idx} className="rounded-md bg-surface-container-lowest border border-outline-variant px-2 py-0.5 text-[11px]">
                         {rubro}
                       </span>
                     ))}
@@ -599,23 +599,23 @@ export default function AsistenteFormulacionPage() {
             {/* Ideas Propuestas por el Asistente */}
             {ideasPropuestas.length > 0 && !ideaSeleccionada && (
               <div className="space-y-3">
-                <p className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
+                <p className="text-xs font-semibold uppercase text-on-surface-variant tracking-wider">
                   Ideas de Proyectos Propuestas para tu Línea:
                 </p>
                 {ideasPropuestas.map((idea) => (
                   <div
                     key={idea.id}
-                    className="rounded-lg border border-slate-200 bg-white p-3 hover:border-emerald-500 hover:shadow-sm transition-all space-y-2"
+                    className="rounded-lg border border-outline-variant bg-surface-container-lowest p-3 hover:border-primary-fixed-dim hover:shadow-sm transition-all space-y-2"
                   >
-                    <h4 className="font-semibold text-emerald-900 text-xs">{idea.titulo}</h4>
-                    <p className="text-xs text-slate-600">{idea.descripcionBreve}</p>
-                    <div className="rounded bg-slate-50 p-2 text-[11px] text-slate-600 border border-slate-100">
+                    <h4 className="font-semibold text-primary text-xs">{idea.titulo}</h4>
+                    <p className="text-xs text-on-surface-variant">{idea.descripcionBreve}</p>
+                    <div className="rounded bg-surface-container-low p-2 text-[11px] text-on-surface-variant border border-outline-variant">
                       <strong>Alineación TDR:</strong> {idea.justificacionAlineacion}
                     </div>
                     <div className="flex items-center justify-between pt-1">
                       <div className="flex flex-wrap gap-1">
                         {idea.palabrasClave.map((k, i) => (
-                          <span key={i} className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded">
+                          <span key={i} className="text-[10px] bg-surface-container text-on-surface-variant px-1.5 py-0.2 rounded">
                             #{k}
                           </span>
                         ))}
@@ -638,8 +638,8 @@ export default function AsistenteFormulacionPage() {
                 <div
                   className={`max-w-[92%] rounded-lg p-3 text-xs leading-relaxed ${
                     msg.rol === "usuario"
-                      ? "bg-emerald-800 text-white"
-                      : "bg-slate-100 text-slate-800 border border-slate-200"
+                      ? "bg-primary text-white"
+                      : "bg-surface-container text-on-surface border border-outline-variant"
                   }`}
                 >
                   {msg.rol === "usuario" ? (
@@ -650,13 +650,13 @@ export default function AsistenteFormulacionPage() {
 
                   {/* Botón de Inserción directa en el borrador si es una sección redactada */}
                   {msg.tipoMensaje === "propuesta_seccion" && msg.seccionDestino && (
-                    <div className="mt-3 border-t border-slate-300 pt-2 flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-slate-600">
+                    <div className="mt-3 border-t border-outline-variant pt-2 flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-on-surface-variant">
                         Sección: {secciones[msg.seccionDestino]?.tituloSeccion ?? msg.seccionDestino}
                       </span>
                       <Boton
                         onClick={() => transferirAlBorrador(msg.seccionDestino!, msg.texto)}
-                        className="text-xs py-1 px-3 bg-emerald-700 hover:bg-emerald-800 text-white font-medium shadow-sm"
+                        className="text-xs py-1 px-3 bg-primary hover:bg-primary text-white font-medium shadow-sm"
                       >
                         ✨ Añadir al Borrador
                       </Boton>
@@ -668,12 +668,12 @@ export default function AsistenteFormulacionPage() {
 
             {/* Indicador de Streaming en Vivo */}
             {seccionEnStreaming && (
-              <div className="rounded-lg border border-emerald-300 bg-emerald-50/50 p-3 text-xs space-y-2">
-                <div className="flex items-center gap-2 text-emerald-800 font-semibold">
-                  <span className="h-2 w-2 rounded-full bg-emerald-600 animate-ping" />
+              <div className="rounded-lg border border-primary-fixed bg-primary-fixed/30/50 p-3 text-xs space-y-2">
+                <div className="flex items-center gap-2 text-primary font-semibold">
+                  <span className="h-2 w-2 rounded-full bg-secondary animate-ping" />
                   Redactando sección: {secciones[seccionEnStreaming]?.tituloSeccion ?? seccionEnStreaming}...
                 </div>
-                <div className="font-sans text-slate-700 bg-white p-2 rounded border border-emerald-100 max-h-48 overflow-y-auto">
+                <div className="font-sans text-on-surface bg-surface-container-lowest p-2 rounded border border-primary-fixed max-h-48 overflow-y-auto">
                   {streamingTexto ? (
                     <Markdown contenido={streamingTexto} />
                   ) : (
@@ -689,13 +689,13 @@ export default function AsistenteFormulacionPage() {
           </div>
 
           {/* Input conversacional y selector de sección objetivo */}
-          <div className="border-t border-slate-200 bg-slate-50 p-3 space-y-2">
+          <div className="border-t border-outline-variant bg-surface-container-low p-3 space-y-2">
             <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-500 font-medium">Sección objetivo:</span>
+              <span className="text-on-surface-variant font-medium">Sección objetivo:</span>
               <select
                 value={seccionObjetivo}
                 onChange={(e) => setSeccionObjetivo(e.target.value)}
-                className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none focus:border-emerald-600"
+                className="rounded border border-outline-variant bg-surface-container-lowest px-2 py-1 text-xs text-on-surface focus:outline-none focus:border-primary-fixed-dim"
               >
                 {SECCIONES_PREDETERMINADAS.map((s) => (
                   <option key={s.codigo} value={s.codigo}>
@@ -733,14 +733,14 @@ export default function AsistenteFormulacionPage() {
         </div>
 
         {/* PANEL DERECHO: DRAFT CANVAS (LIENZO DE FORMULACIÓN) (7 columnas) */}
-        <div className="flex flex-col rounded-lg border border-slate-200 bg-white shadow-sm lg:col-span-7 h-[calc(100vh-14rem)] min-h-[580px]">
+        <div className="flex flex-col rounded-lg border border-outline-variant bg-surface-container-lowest shadow-sm lg:col-span-7 h-[calc(100vh-14rem)] min-h-[580px]">
           {/* Header del Canvas */}
-          <div className="flex flex-col gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 border-b border-outline-variant bg-surface-container-low px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Draft Canvas (Lienzo del Borrador)</h2>
-              <p className="text-xs text-slate-500">
+              <h2 className="text-sm font-bold text-on-surface">Draft Canvas (Lienzo del Borrador)</h2>
+              <p className="text-xs text-on-surface-variant">
                 {seccionesConContenido} de {SECCIONES_PREDETERMINADAS.length} apartados redactados ·{" "}
-                <span className="font-semibold text-emerald-800">
+                <span className="font-semibold text-primary">
                   {totalPalabrasProyecto.toLocaleString()} palabras
                 </span>
               </p>
@@ -748,18 +748,18 @@ export default function AsistenteFormulacionPage() {
 
             {/* Barra de Progreso */}
             <div className="flex items-center gap-3">
-              <div className="w-28 bg-slate-200 rounded-full h-2 overflow-hidden">
+              <div className="w-28 bg-surface-container-high rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-emerald-600 h-2 rounded-full transition-all duration-500"
+                  className="bg-secondary h-2 rounded-full transition-all duration-500"
                   style={{ width: `${porcentajeAvance}%` }}
                 />
               </div>
-              <span className="text-xs font-semibold text-slate-700">{porcentajeAvance}%</span>
+              <span className="text-xs font-semibold text-on-surface">{porcentajeAvance}%</span>
             </div>
           </div>
 
           {/* Navegación por Pestañas / Acordeón de Secciones */}
-          <div className="flex border-b border-slate-200 bg-slate-100/60 overflow-x-auto text-xs px-2 pt-2 gap-1">
+          <div className="flex border-b border-outline-variant bg-surface-container/60 overflow-x-auto text-xs px-2 pt-2 gap-1">
             {SECCIONES_PREDETERMINADAS.map((s) => {
               const sec = secciones[s.codigo];
               const tieneTexto = sec?.contenido && sec.contenido.trim().length > 0;
@@ -772,22 +772,22 @@ export default function AsistenteFormulacionPage() {
                   onClick={() => setSeccionActiva(s.codigo)}
                   className={`flex items-center gap-1.5 whitespace-nowrap rounded-t-md px-3 py-2 font-medium transition-colors border-t border-x ${
                     estaActiva
-                      ? "bg-white border-slate-200 text-emerald-900 shadow-sm"
-                      : "border-transparent text-slate-600 hover:text-slate-900 hover:bg-slate-200/50"
+                      ? "bg-surface-container-lowest border-outline-variant text-primary shadow-sm"
+                      : "border-transparent text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high/50"
                   }`}
                 >
                   <span
                     className={`h-2 w-2 rounded-full ${
                       sec?.estado === "Aprobado"
-                        ? "bg-emerald-600"
+                        ? "bg-secondary"
                         : tieneTexto
-                        ? "bg-amber-500"
-                        : "bg-slate-300"
+                        ? "bg-info"
+                        : "bg-surface-variant"
                     }`}
                   />
                   <span>{s.titulo}</span>
                   {tieneTexto && (
-                    <span className="text-[10px] text-slate-400 font-mono">({sec.conteoPalabras}p)</span>
+                    <span className="text-[10px] text-on-surface-variant font-mono">({sec.conteoPalabras}p)</span>
                   )}
                 </button>
               );
@@ -807,20 +807,20 @@ export default function AsistenteFormulacionPage() {
 
               return (
                 <div className="flex flex-col flex-1 gap-3">
-                  <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <div className="flex items-center justify-between border-b border-outline-variant pb-2">
                     <div>
-                      <h3 className="text-base font-bold text-slate-900">{sec.tituloSeccion}</h3>
-                      <p className="text-xs text-slate-500">
+                      <h3 className="text-base font-bold text-on-surface">{sec.tituloSeccion}</h3>
+                      <p className="text-xs text-on-surface-variant">
                         Estado:{" "}
                         <span
                           className={`font-semibold rounded px-1.5 py-0.5 text-[10px] ${
                             sec.estado === "Aprobado"
-                              ? "bg-emerald-100 text-emerald-800"
+                              ? "bg-success-container text-on-success-container"
                               : sec.estado === "Generado"
-                              ? "bg-amber-100 text-amber-800"
+                              ? "bg-info-container text-on-info-container"
                               : sec.estado === "Modificado"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-slate-100 text-slate-600"
+                              ? "bg-warning-container text-on-warning-container"
+                              : "bg-surface-container text-on-surface-variant"
                           }`}
                         >
                           {sec.estado}
@@ -852,7 +852,7 @@ export default function AsistenteFormulacionPage() {
 
                   {/* Observaciones del Asistente si existen */}
                   {sec.observacionesIA && (
-                    <div className="rounded-md border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-900">
+                    <div className="rounded-lg border border-warning/20 bg-warning-container p-3 text-sm text-on-warning-container">
                       <strong>Recomendación IA:</strong> {sec.observacionesIA}
                     </div>
                   )}
@@ -863,7 +863,7 @@ export default function AsistenteFormulacionPage() {
                       value={sec.contenido}
                       onChange={(e) => actualizarSeccion(sec.codigoSeccion, e.target.value, "Modificado")}
                       placeholder={`El contenido de la sección "${sec.tituloSeccion}" aparecerá aquí cuando el asistente la redacte, o puedes redactarla directamente...`}
-                      className="w-full flex-1 rounded-md border border-slate-300 p-3 text-xs font-sans text-slate-800 leading-relaxed focus:border-emerald-600 focus:outline-none focus:ring-1 focus:ring-emerald-600 min-h-[300px]"
+                      className="w-full flex-1 rounded-md border border-outline-variant p-3 text-xs font-sans text-on-surface leading-relaxed focus:border-primary-fixed-dim focus:outline-none focus:ring-1 focus:ring-primary min-h-[300px]"
                     />
                   </div>
                 </div>
@@ -875,12 +875,12 @@ export default function AsistenteFormulacionPage() {
 
       {/* Modal para ingresar Idea Personalizada */}
       {mostrarModalIdeaPropia && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-lg border border-slate-200 space-y-4">
-            <h3 className="text-base font-bold text-slate-900">Definir Idea de Proyecto Personalizada</h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-lg bg-surface-container-lowest p-5 shadow-lg border border-outline-variant space-y-4">
+            <h3 className="text-base font-bold text-on-surface">Definir Idea de Proyecto Personalizada</h3>
             <div className="space-y-3 text-xs">
               <div>
-                <label className="font-medium text-slate-700 block mb-1">Título Tentativo:</label>
+                <label className="font-medium text-on-surface block mb-1">Título Tentativo:</label>
                 <input
                   type="text"
                   value={ideaPersonalizadaTitulo}
@@ -890,7 +890,7 @@ export default function AsistenteFormulacionPage() {
                 />
               </div>
               <div>
-                <label className="font-medium text-slate-700 block mb-1">Descripción y Alcance:</label>
+                <label className="font-medium text-on-surface block mb-1">Descripción y Alcance:</label>
                 <textarea
                   rows={3}
                   value={ideaPersonalizadaDesc}
@@ -900,7 +900,7 @@ export default function AsistenteFormulacionPage() {
                 />
               </div>
             </div>
-            <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant">
               <Boton
                 variante="secundario"
                 onClick={() => setMostrarModalIdeaPropia(false)}

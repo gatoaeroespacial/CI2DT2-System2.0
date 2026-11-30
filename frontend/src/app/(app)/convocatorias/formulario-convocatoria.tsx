@@ -100,48 +100,58 @@ export function FormularioConvocatoria({
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="flex max-w-4xl flex-col gap-6 rounded-lg border border-slate-200 bg-white p-6">
+    <form onSubmit={enviar} noValidate className="flex max-w-4xl flex-col gap-6 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
       <ErrorFormulario mensaje={error} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <Campo id="nombre" etiqueta="Nombre" obligatorio>
-          <input id="nombre" className={claseEntrada} value={datos.nombre} onChange={cambiar("nombre")} />
-        </Campo>
-        <Campo id="numero" etiqueta="Número">
-          <input id="numero" className={claseEntrada} value={datos.numero} onChange={cambiar("numero")} />
-        </Campo>
-        <Campo id="tipoConvocatoriaId" etiqueta="Tipo" obligatorio>
-          <select id="tipoConvocatoriaId" className={claseEntrada} value={datos.tipoConvocatoriaId} onChange={cambiar("tipoConvocatoriaId")}>
-            <option value="">Seleccione…</option>
-            {catalogos.data?.tiposConvocatoria.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
-          </select>
-        </Campo>
-        <Campo id="entidadConvocanteId" etiqueta="Entidad convocante (aliado)">
-          <Autocompletar id="entidadConvocanteId" valor={datos.entidadConvocanteId} etiquetaInicial={inicial?.entidadConvocante ?? undefined}
-            onCambio={(v) => setDatos((d) => ({ ...d, entidadConvocanteId: v }))} buscar={buscarAliados} claveConsulta="buscar-aliados"
-            placeholder="Nombre o NIT del aliado" />
-        </Campo>
-        <Campo id="plataforma" etiqueta="Plataforma de radicación" obligatorio>
-          <input id="plataforma" list="plataformas" className={claseEntrada} value={datos.plataforma} onChange={cambiar("plataforma")} />
-          <datalist id="plataformas">{PLATAFORMAS.map((p) => <option key={p} value={p} />)}</datalist>
-        </Campo>
-        <Campo id="url" etiqueta="URL de los términos de referencia">
-          <input id="url" type="url" className={claseEntrada} placeholder="https://" value={datos.url} onChange={cambiar("url")} />
-        </Campo>
-        <Campo id="fechaApertura" etiqueta="Fecha de apertura">
-          <input id="fechaApertura" type="date" className={claseEntrada} value={datos.fechaApertura} onChange={cambiar("fechaApertura")} />
-        </Campo>
-        <Campo id="fechaCierre" etiqueta="Fecha de cierre">
-          <input id="fechaCierre" type="date" className={claseEntrada} value={datos.fechaCierre} onChange={cambiar("fechaCierre")} />
-        </Campo>
-        <Campo id="montoMaximo" etiqueta="Monto máximo">
-          <input id="montoMaximo" type="number" min={0} className={claseEntrada} value={datos.montoMaximo} onChange={cambiar("montoMaximo")} />
-        </Campo>
-        <Campo id="moneda" etiqueta="Moneda">
-          <select id="moneda" className={claseEntrada} value={datos.moneda} onChange={cambiar("moneda")}>
-            {MONEDAS.map((m) => <option key={m} value={m}>{m}</option>)}
-          </select>
-        </Campo>
-      </div>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Información de la convocatoria</legend>
+        <p className="text-sm leading-relaxed text-on-surface-variant">Registra el nombre, la entidad que la ofrece y dónde se presenta la postulación.</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Campo id="nombre" etiqueta="Nombre" obligatorio>
+            <input id="nombre" className={claseEntrada} value={datos.nombre} onChange={cambiar("nombre")} />
+          </Campo>
+          <Campo id="numero" etiqueta="Número">
+            <input id="numero" className={claseEntrada} value={datos.numero} onChange={cambiar("numero")} />
+          </Campo>
+          <Campo id="tipoConvocatoriaId" etiqueta="Tipo" obligatorio>
+            <select id="tipoConvocatoriaId" className={claseEntrada} value={datos.tipoConvocatoriaId} onChange={cambiar("tipoConvocatoriaId")}>
+              <option value="">Seleccione…</option>
+              {catalogos.data?.tiposConvocatoria.map((t) => <option key={t.id} value={t.id}>{t.nombre}</option>)}
+            </select>
+          </Campo>
+          <Campo id="entidadConvocanteId" etiqueta="Entidad convocante (aliado)">
+            <Autocompletar id="entidadConvocanteId" valor={datos.entidadConvocanteId} etiquetaInicial={inicial?.entidadConvocante ?? undefined}
+              onCambio={(v) => setDatos((d) => ({ ...d, entidadConvocanteId: v }))} buscar={buscarAliados} claveConsulta="buscar-aliados"
+              placeholder="Nombre o NIT del aliado" />
+          </Campo>
+          <Campo id="plataforma" etiqueta="Plataforma de radicación" obligatorio>
+            <input id="plataforma" list="plataformas" className={claseEntrada} value={datos.plataforma} onChange={cambiar("plataforma")} />
+            <datalist id="plataformas">{PLATAFORMAS.map((p) => <option key={p} value={p} />)}</datalist>
+          </Campo>
+          <Campo id="url" etiqueta="URL de los términos de referencia" ayuda="Pega el enlace donde se consultan las condiciones de la convocatoria.">
+            <input id="url" type="url" className={claseEntrada} placeholder="https://" value={datos.url} onChange={cambiar("url")} />
+          </Campo>
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Fechas y financiación</legend>
+        <p className="text-sm leading-relaxed text-on-surface-variant">Completa estos datos si están publicados por la entidad convocante.</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          <Campo id="fechaApertura" etiqueta="Fecha de apertura">
+            <input id="fechaApertura" type="date" className={claseEntrada} value={datos.fechaApertura} onChange={cambiar("fechaApertura")} />
+          </Campo>
+          <Campo id="fechaCierre" etiqueta="Fecha de cierre">
+            <input id="fechaCierre" type="date" className={claseEntrada} value={datos.fechaCierre} onChange={cambiar("fechaCierre")} />
+          </Campo>
+          <Campo id="montoMaximo" etiqueta="Monto máximo">
+            <input id="montoMaximo" type="number" min={0} className={claseEntrada} value={datos.montoMaximo} onChange={cambiar("montoMaximo")} />
+          </Campo>
+          <Campo id="moneda" etiqueta="Moneda">
+            <select id="moneda" className={claseEntrada} value={datos.moneda} onChange={cambiar("moneda")}>
+              {MONEDAS.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </Campo>
+        </div>
+      </fieldset>
       <div className="flex gap-3">
         <Boton type="submit" disabled={guardando}>{guardando ? "Guardando…" : textoGuardar}</Boton>
         <Boton variante="secundario" onClick={onCancelar}>Cancelar</Boton>

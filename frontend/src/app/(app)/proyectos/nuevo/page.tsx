@@ -14,7 +14,7 @@ export default function NuevaPropuesta() {
   const queryClient = useQueryClient();
   return (
     <>
-      <Encabezado titulo="Nueva propuesta" />
+      <Encabezado titulo="Nueva propuesta" descripcion="Completa los datos iniciales para registrar la propuesta y comenzar su revisión." />
       <FormularioProyecto
         inicial={proyectoVacio}
         creando

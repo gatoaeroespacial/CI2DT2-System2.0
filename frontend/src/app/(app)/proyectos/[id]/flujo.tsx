@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, claseEntrada } from "@/components/ui";
 import { api, json } from "@/lib/api";
@@ -57,11 +58,11 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
   if (!hayAcciones) return null;
 
   return (
-    <section aria-label="Trámite institucional" className="mb-4 flex flex-col gap-3 rounded-lg border border-emerald-200 bg-emerald-50/60 p-4">
+    <section aria-label="Trámite institucional" className="mb-6 flex flex-col gap-4 rounded-xl border border-primary-fixed-dim/60 bg-primary-fixed/20 p-4 sm:p-5">
       <ErrorFormulario mensaje={error} />
 
       {flujo.etapaRevision && (
-        <p className="text-sm text-slate-800">
+        <p className="text-sm text-on-surface">
           La propuesta está <strong>en revisión</strong>, etapa <strong>{flujo.etapaRevision}</strong>.
           {flujo.decisionesDisponibles.length === 0
             && (permisos.puedeEditar
@@ -72,10 +73,10 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
 
       {flujo.puedeEnviarRevision && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Lista de verificación para enviar a revisión</h2>
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Lista de verificación para enviar a revisión</h2>
           <ul className="flex flex-col gap-1 text-sm">
             {flujo.requisitos.map((r) => (
-              <li key={r.descripcion} className={r.cumple ? "text-emerald-800" : "text-amber-800"}>
+              <li key={r.descripcion} className={r.cumple ? "text-success" : "text-warning"}>
                 {r.cumple ? "✓" : "○"} {r.descripcion}
               </li>
             ))}
@@ -94,7 +95,7 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
 
       {flujo.decisionesDisponibles.length > 0 && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Decisión de revisión</h2>
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Decisión de revisión</h2>
           <Campo id="observaciones-revision" etiqueta={`Observaciones (obligatorias para devolver, mínimo ${MINIMO_OBSERVACIONES} caracteres)`}>
             <textarea id="observaciones-revision" rows={3} className={claseEntrada} value={observaciones}
               onChange={(e) => setObservaciones(e.target.value)} />
@@ -121,8 +122,8 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
 
       {flujo.puedeRegistrarAprobacion && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Resultado de la postulación</h2>
-          <p className="text-xs text-slate-600">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Resultado de la postulación</h2>
+          <p className="text-xs text-on-surface-variant">
             Para aprobar, adjunte antes en Documentos el &quot;Acto administrativo de aprobación&quot; en PDF.
           </p>
           <Campo id="presupuesto-aprobado" etiqueta={`Presupuesto aprobado (${proyecto.moneda ?? "COP"}), si difiere del solicitado`}>
@@ -135,19 +136,22 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
             })), "Proyecto aprobado: se creó su cronograma")}>
               Registrar aprobación
             </Boton>
-            <Boton variante="peligro" disabled={enviando}
-              onClick={() => window.confirm("¿Registrar la postulación como no aprobada? Es un estado final.")
-                && ejecutar(() => api(`/proyectos/${proyecto.id}/aprobacion`, json("POST", { aprobado: false })), "Registrado como no aprobado")}>
-              No aprobado
-            </Boton>
+            <ConfirmacionAccion
+              etiqueta="No aprobado"
+              titulo="Registrar el resultado como no aprobado"
+              descripcion="Este resultado es final y quedará registrado en el proyecto. Verifica que la decisión sea correcta antes de continuar."
+              textoConfirmar="Sí, registrar resultado"
+              disabled={enviando}
+              onConfirmar={() => ejecutar(() => api(`/proyectos/${proyecto.id}/aprobacion`, json("POST", { aprobado: false })), "Registrado como no aprobado")}
+            />
           </div>
         </div>
       )}
 
       {flujo.puedeIniciarEjecucion && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">Inicio de la ejecución</h2>
-          <p className="text-xs text-slate-600">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Inicio de la ejecución</h2>
+          <p className="text-xs text-on-surface-variant">
             Requiere el &quot;Plan de trabajo&quot; en Documentos. Los retos empresariales necesitan además 3 hitos tipo Sprint y 1 de MVP.
           </p>
           <div className="flex flex-wrap items-end gap-2">
@@ -164,7 +168,7 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
 
       {(flujo.puedeSuspender || flujo.puedeReanudar) && (
         <div className="flex flex-col gap-2">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">
             {flujo.puedeSuspender ? "Suspender la ejecución" : "Reanudar la ejecución"}
           </h2>
           <Campo id="justificacion-ejecucion"
@@ -189,9 +193,9 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
       )}
 
       {flujo.puedeFinalizar && (
-        <div className="flex flex-col gap-2 border-t border-emerald-200 pt-3">
-          <h2 className="text-sm font-semibold text-slate-900">Finalizar el proyecto</h2>
-          <p className="text-xs text-slate-600">
+        <div className="flex flex-col gap-2 border-t border-primary-fixed pt-3">
+          <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Finalizar el proyecto</h2>
+          <p className="text-xs text-on-surface-variant">
             Requiere todos los hitos del cronograma completados y ningún avance pendiente de validación. Es un estado final.
           </p>
           <Campo id="observaciones-cierre" etiqueta={`Observaciones de cierre (mínimo ${MINIMO_OBSERVACIONES} caracteres)`}>
@@ -199,13 +203,15 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
               onChange={(e) => setCierre(e.target.value)} />
           </Campo>
           <div>
-            <Boton
+            <ConfirmacionAccion
+              etiqueta="Finalizar proyecto"
+              titulo="Finalizar el proyecto"
+              descripcion="Al finalizar, el proyecto quedará en estado final y no admitirá más cambios. Confirma que las observaciones de cierre estén completas."
+              textoConfirmar="Sí, finalizar proyecto"
+              peligro={false}
               disabled={enviando || cierre.trim().length < MINIMO_OBSERVACIONES}
-              onClick={() => window.confirm("¿Finalizar el proyecto? Es un estado final y no admite más cambios.")
-                && ejecutar(() => api(`/proyectos/${proyecto.id}/finalizacion`, json("POST", { observaciones: cierre.trim() })), "Proyecto finalizado")}
-            >
-              Finalizar proyecto
-            </Boton>
+              onConfirmar={() => ejecutar(() => api(`/proyectos/${proyecto.id}/finalizacion`, json("POST", { observaciones: cierre.trim() })), "Proyecto finalizado")}
+            />
           </div>
         </div>
       )}

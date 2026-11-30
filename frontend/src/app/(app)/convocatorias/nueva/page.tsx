@@ -12,7 +12,7 @@ export default function NuevaConvocatoria() {
   const queryClient = useQueryClient();
   return (
     <>
-      <Encabezado titulo="Nueva convocatoria" />
+      <Encabezado titulo="Nueva convocatoria" descripcion="Completa la información publicada por la entidad para que las personas puedan encontrarla y postularse." />
       <FormularioConvocatoria
         textoGuardar="Registrar convocatoria"
         onCancelar={() => router.push("/convocatorias")}

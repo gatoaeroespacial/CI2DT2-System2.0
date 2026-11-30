@@ -7,6 +7,7 @@ import { useParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { Autocompletar, buscarAliados, buscarUsuarios, ErrorFormulario, Pestanas } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, Encabezado, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, ApiError, json } from "@/lib/api";
@@ -38,9 +39,9 @@ const mensajeError = (e: unknown) => (e instanceof Error ? e.message : "Ocurrió
 
 function Seccion({ titulo, children, acciones }: { titulo: string; children: ReactNode; acciones?: ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-slate-900">{titulo}</h2>
+        <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">{titulo}</h2>
         {acciones}
       </div>
       {children}
@@ -60,9 +61,9 @@ export default function DetallePrograma() {
 
   return (
     <>
-      <Encabezado titulo={programa.data.nombre}>
-        <Link href="/programas" className="text-sm text-emerald-800 hover:underline">
-          ← Programas
+      <Encabezado titulo={programa.data.nombre} descripcion="Consulta la información, los objetivos y las personas vinculadas a este programa.">
+        <Link href="/programas" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          ← Volver a programas
         </Link>
       </Encabezado>
       <div className="flex flex-col gap-6">
@@ -121,7 +122,7 @@ function DatosGenerales({ programa, editable }: { programa: ProgramaDetalle; edi
           </div>
         </form>
       ) : (
-        <p className="whitespace-pre-line text-sm text-slate-700">{programa.descripcion || "Sin descripción."}</p>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-on-surface-variant">{programa.descripcion || "Sin descripción."}</p>
       )}
     </Seccion>
   );
@@ -165,9 +166,9 @@ function Objetivos({ programaId, objetivos, editable }: { programaId: string; ob
               if (arrastrado !== null) mover(arrastrado, i);
               setArrastrado(null);
             }}
-            className={`flex items-start gap-3 rounded-md border border-slate-200 p-3 text-sm ${editable ? "cursor-move" : ""}`}
+            className={`flex flex-wrap items-start gap-3 rounded-xl border border-outline-variant/60 p-4 text-sm ${editable ? "cursor-move" : ""}`}
           >
-            <span className="font-semibold text-slate-500">{i + 1}.</span>
+            <span className="pt-2 font-semibold text-on-surface-variant">{i + 1}.</span>
             {edicion?.id === o.id ? (
               <div className="flex flex-1 flex-col gap-2">
                 <textarea aria-label="Descripción del objetivo" rows={3} className={claseEntrada} value={edicion.texto}
@@ -188,21 +189,24 @@ function Objetivos({ programaId, objetivos, editable }: { programaId: string; ob
                 </div>
               </div>
             ) : (
-              <p className="flex-1 whitespace-pre-line text-slate-800">{o.descripcion}</p>
+              <p className="flex-1 whitespace-pre-line text-on-surface">{o.descripcion}</p>
             )}
             {editable && edicion?.id !== o.id && (
               <div className="flex shrink-0 gap-1">
-                <button type="button" aria-label="Subir" className="px-1 text-slate-600 hover:text-slate-900 disabled:opacity-30"
-                  disabled={i === 0} onClick={() => mover(i, i - 1)}>↑</button>
-                <button type="button" aria-label="Bajar" className="px-1 text-slate-600 hover:text-slate-900 disabled:opacity-30"
-                  disabled={i === objetivos.length - 1} onClick={() => mover(i, i + 1)}>↓</button>
-                <button type="button" className="px-2 text-emerald-800 hover:underline"
+                <button type="button" className="min-h-11 rounded-lg px-3 text-sm font-medium text-primary hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={i === 0} onClick={() => mover(i, i - 1)}>Subir</button>
+                <button type="button" className="min-h-11 rounded-lg px-3 text-sm font-medium text-primary hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={i === objetivos.length - 1} onClick={() => mover(i, i + 1)}>Bajar</button>
+                <button type="button" className="min-h-11 rounded-lg px-3 text-sm font-medium text-primary hover:bg-surface-container-low"
                   onClick={() => setEdicion({ id: o.id, texto: o.descripcion ?? "" })}>Editar</button>
-                <button type="button" className="px-2 text-red-700 hover:underline"
-                  onClick={() => window.confirm("¿Eliminar este objetivo?") &&
-                    accion.mutate(() => api(`/programas/${programaId}/objetivos/${o.id}`, { method: "DELETE" }))}>
-                  Eliminar
-                </button>
+                <ConfirmacionAccion
+                  etiqueta="Eliminar"
+                  titulo="Eliminar objetivo específico"
+                  descripcion="El objetivo se quitará de este programa. Esta acción no se puede deshacer."
+                  textoConfirmar="Sí, eliminar objetivo"
+                  disabled={accion.isPending}
+                  onConfirmar={() => accion.mutate(() => api(`/programas/${programaId}/objetivos/${o.id}`, { method: "DELETE" }))}
+                />
               </div>
             )}
           </li>
@@ -210,7 +214,7 @@ function Objetivos({ programaId, objetivos, editable }: { programaId: string; ob
       </ol>
       {editable && (
         <div className="flex flex-col gap-2">
-          <label htmlFor="nuevo-objetivo" className="text-sm font-medium text-slate-700">Nuevo objetivo</label>
+          <label htmlFor="nuevo-objetivo" className="text-sm font-semibold text-on-surface">Nuevo objetivo</label>
           <textarea id="nuevo-objetivo" rows={2} className={claseEntrada} value={nuevo} onChange={(e) => setNuevo(e.target.value)} />
           <div>
             <Boton
@@ -253,7 +257,7 @@ function Integrantes({ programaId, puedeAsignarCoordinador }: { programaId: stri
   if (integrantes.isError && integrantes.error instanceof ApiError && integrantes.error.status === 403)
     return (
       <Seccion titulo="Integrantes">
-        <p className="text-sm text-slate-600">Solo el Coordinador vigente de este programa, el Director o el Administrador pueden ver y gestionar sus integrantes.</p>
+        <p className="rounded-lg bg-info-container px-4 py-3 text-sm leading-relaxed text-on-info-container">Solo el Coordinador vigente de este programa, el Director o el Administrador pueden ver y gestionar sus integrantes.</p>
       </Seccion>
     );
 
@@ -268,10 +272,14 @@ function Integrantes({ programaId, puedeAsignarCoordinador }: { programaId: stri
           titulo: "Acciones",
           celda: (i: Integrante) =>
             i.rolEnPrograma === "Coordinador" && !puedeAsignarCoordinador ? null : (
-              <button type="button" className="text-sm text-red-700 hover:underline"
-                onClick={() => window.confirm(`¿Registrar el retiro de ${i.nombre} con fecha de hoy?`) && retirar.mutate(i)}>
-                Retirar
-              </button>
+              <ConfirmacionAccion
+                etiqueta="Retirar"
+                titulo={`Registrar el retiro de ${i.nombre}`}
+                descripcion="La fecha de retiro será hoy. El historial de participación se conservará en el programa."
+                textoConfirmar="Sí, registrar retiro"
+                disabled={retirar.isPending}
+                onConfirmar={() => retirar.mutate(i)}
+              />
             ),
         }]
       : []),
@@ -284,17 +292,30 @@ function Integrantes({ programaId, puedeAsignarCoordinador }: { programaId: stri
       <Pestanas
         pestanas={[{ id: "vigentes", etiqueta: "Vigentes" }, { id: "historicos", etiqueta: "Históricos" }]}
         activa={pestana}
+        idBase="integrantes-programa"
+        etiquetaLista="Integrantes del programa"
         onCambio={setPestana}
       />
-      {integrantes.isPending ? (
-        <Cargando />
-      ) : integrantes.isError ? (
-        <EstadoError mensaje={integrantes.error.message} onReintentar={() => integrantes.refetch()} />
-      ) : filas.length === 0 ? (
-        <EstadoVacio titulo={pestana === "vigentes" ? "No hay integrantes vigentes" : "No hay integrantes históricos"} />
-      ) : (
-        <Tabla columnas={columnas} filas={filas} clave={(i) => i.id} />
-      )}
+      {(["vigentes", "historicos"] as const).map((panel) => (
+        <div
+          key={panel}
+          id={`integrantes-programa-panel-${panel}`}
+          role="tabpanel"
+          aria-labelledby={`integrantes-programa-tab-${panel}`}
+          hidden={pestana !== panel}
+          tabIndex={0}
+        >
+          {pestana === panel && (integrantes.isPending ? (
+            <Cargando />
+          ) : integrantes.isError ? (
+            <EstadoError mensaje={integrantes.error.message} onReintentar={() => integrantes.refetch()} />
+          ) : filas.length === 0 ? (
+            <EstadoVacio titulo={pestana === "vigentes" ? "No hay integrantes vigentes" : "No hay integrantes históricos"} />
+          ) : (
+            <Tabla columnas={columnas} filas={filas} clave={(i) => i.id} />
+          ))}
+        </div>
+      ))}
       <Vincular programaId={programaId} puedeAsignarCoordinador={puedeAsignarCoordinador} />
     </Seccion>
   );
@@ -334,8 +355,8 @@ function Vincular({ programaId, puedeAsignarCoordinador }: { programaId: string;
   });
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-      <h3 className="text-sm font-semibold text-slate-800">Vincular integrante</h3>
+    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-outline-variant/60 pt-4">
+      <h3 className="text-sm font-semibold text-on-surface">Vincular integrante</h3>
       <ErrorFormulario mensaje={errors.root?.message} />
       <div className="grid gap-3 md:grid-cols-4">
         <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio>
@@ -344,7 +365,8 @@ function Vincular({ programaId, puedeAsignarCoordinador }: { programaId: string;
             name="usuarioId"
             render={({ field }) => (
               <Autocompletar key={clave} id="usuarioId" valor={field.value} onCambio={(v) => field.onChange(v)}
-                buscar={buscarUsuarios} claveConsulta="buscar-usuarios" placeholder="Nombre o correo" invalido={!!errors.usuarioId} />
+                buscar={buscarUsuarios} claveConsulta="buscar-usuarios" placeholder="Nombre o correo" invalido={!!errors.usuarioId}
+                aria-describedby={errors.usuarioId ? "usuarioId-error" : undefined} />
             )}
           />
         </Campo>
@@ -389,16 +411,16 @@ function AliadosPrograma({ programaId, aliados }: { programaId: string; aliados:
       ) : (
         <ul className="flex flex-wrap gap-2">
           {aliados.map((a) => (
-            <li key={a.id} className="flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-sm text-slate-800">
+            <li key={a.id} className="flex items-center gap-2 rounded-full bg-surface-container px-3 py-1 text-sm text-on-surface">
               {a.nombre}
-              <button type="button" aria-label={`Quitar ${a.nombre}`} className="text-slate-500 hover:text-red-700"
+              <button type="button" aria-label={`Quitar ${a.nombre}`} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-on-surface-variant hover:bg-error-container hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 onClick={() => guardar.mutate(ids.filter((x) => x !== a.id))}>×</button>
             </li>
           ))}
         </ul>
       )}
       <div className="max-w-md">
-        <label htmlFor="agregar-aliado" className="mb-1 block text-sm font-medium text-slate-700">Asociar aliado</label>
+        <label htmlFor="agregar-aliado" className="mb-1.5 block text-sm font-semibold text-on-surface">Asociar aliado</label>
         <Autocompletar
           key={clave}
           id="agregar-aliado"
@@ -407,7 +429,7 @@ function AliadosPrograma({ programaId, aliados }: { programaId: string; aliados:
           claveConsulta="buscar-aliados"
           placeholder="Nombre o NIT"
           onCambio={(v) => v && !ids.includes(Number(v)) && guardar.mutate([...ids, Number(v)])}
-          accionExtra={<Link href="/aliados/nuevo" className="text-emerald-800 hover:underline">+ Registrar un nuevo aliado</Link>}
+          accionExtra={<Link href="/aliados/nuevo" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-secondary">+ Registrar un nuevo aliado</Link>}
         />
       </div>
     </Seccion>

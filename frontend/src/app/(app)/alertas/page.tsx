@@ -27,7 +27,7 @@ export default function MisAlertas() {
     {
       titulo: "Estado",
       celda: (a) => (
-        <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${a.estado === "Vencido" ? "bg-red-100 text-red-900" : "bg-amber-100 text-amber-900"}`}>
+        <span className={`inline-flex min-h-7 items-center rounded-full px-3 py-1 text-xs font-semibold ${a.estado === "Vencido" ? "bg-error-container text-on-error-container" : "bg-warning-container text-on-warning-container"}`}>
           {a.estado === "Vencido" ? "Vencido" : "Próximo"}
         </span>
       ),
@@ -35,20 +35,20 @@ export default function MisAlertas() {
     { titulo: "Hito", celda: (a) => a.titulo },
     {
       titulo: "Proyecto",
-      celda: (a) => <Link href={`/proyectos/${a.proyectoId}`} className="text-emerald-800 hover:underline">{a.codigo} · {a.proyecto}</Link>,
+      celda: (a) => <Link href={`/proyectos/${a.proyectoId}`} className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{a.codigo ?? "Proyecto"} · {a.proyecto}</Link>,
     },
     { titulo: "Responsable", celda: (a) => a.responsable ?? "—" },
   ];
 
   return (
     <>
-      <Encabezado titulo="Mis alertas" />
+      <Encabezado titulo="Mis alertas" descripcion="Consulta los hitos próximos y vencidos de los proyectos que tienes asignados." />
       {alertas.isPending ? (
         <Cargando />
       ) : alertas.isError ? (
         <EstadoError mensaje={alertas.error.message} onReintentar={() => alertas.refetch()} />
       ) : alertas.data.length === 0 ? (
-        <EstadoVacio titulo="No tiene hitos próximos ni vencidos" />
+        <EstadoVacio titulo="No tiene hitos próximos ni vencidos" descripcion="Si un hito se acerca a su fecha límite o se vence, lo verás en esta lista." />
       ) : (
         <Tabla columnas={columnas} filas={alertas.data} clave={(a) => a.hitoId} />
       )}

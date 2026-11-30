@@ -83,7 +83,7 @@ export function Documentos({
     {
       titulo: "Acciones",
       celda: (d) => (
-        <button type="button" className="text-sm text-emerald-800 hover:underline" onClick={() => descargar.mutate(d.id)}>
+        <button type="button" className="text-sm text-primary hover:underline" onClick={() => descargar.mutate(d.id)}>
           Descargar
         </button>
       ),
@@ -91,7 +91,7 @@ export function Documentos({
   ];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
       {documentos.isPending ? (
         <Cargando />
       ) : documentos.isError ? (
@@ -102,8 +102,8 @@ export function Documentos({
         <Tabla columnas={columnas} filas={documentos.data} clave={(d) => d.id} />
       )}
       {permisos.puedeGestionarDocumentos && (
-        <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-          <h3 className="text-sm font-semibold text-slate-800">Cargar documento</h3>
+        <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+          <h3 className="text-sm font-semibold text-on-surface">Cargar documento</h3>
           <ErrorFormulario mensaje={error} />
           <div className="grid gap-3 md:grid-cols-2">
             <Campo id="tipoDocumentoId" etiqueta="Tipo de documento" obligatorio>

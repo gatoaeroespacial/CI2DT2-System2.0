@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { ConfirmacionAccion, DialogoConfirmacion } from "@/components/confirmacion-accion";
 import { Autocompletar, buscarUsuarios, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, json } from "@/lib/api";
@@ -61,10 +62,10 @@ export function Equipo({ proyectoId, permisos }: { proyectoId: string; permisos:
       celda: (i) => (
         <div className="flex gap-3 text-sm">
           {i.cvLacUrl && (
-            <a href={i.cvLacUrl} target="_blank" rel="noopener noreferrer" className="text-emerald-800 hover:underline">CvLAC</a>
+            <a href={i.cvLacUrl} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">CvLAC</a>
           )}
           {i.orcid && (
-            <a href={`https://orcid.org/${i.orcid}`} target="_blank" rel="noopener noreferrer" className="text-emerald-800 hover:underline">ORCID</a>
+            <a href={`https://orcid.org/${i.orcid}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">ORCID</a>
           )}
           {!i.cvLacUrl && !i.orcid && "—"}
         </div>
@@ -75,17 +76,21 @@ export function Equipo({ proyectoId, permisos }: { proyectoId: string; permisos:
           titulo: "Acciones",
           celda: (i: Integrante) =>
             i.vigente && i.rolEnProyecto !== "IP" ? (
-              <button type="button" className="text-sm text-red-700 hover:underline"
-                onClick={() => window.confirm(`¿Registrar el retiro de ${i.nombre} con fecha de hoy?`) && retirar.mutate(i)}>
-                Retirar
-              </button>
+              <ConfirmacionAccion
+                etiqueta="Retirar"
+                titulo={`Registrar el retiro de ${i.nombre}`}
+                descripcion="La fecha de retiro será hoy. El historial de participación se conservará en el proyecto."
+                textoConfirmar="Sí, registrar retiro"
+                disabled={retirar.isPending}
+                onConfirmar={() => retirar.mutate(i)}
+              />
             ) : null,
         }]
       : []),
   ];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
       {integrantes.data.length === 0 ? (
         <EstadoVacio titulo="El proyecto no tiene integrantes" />
       ) : (
@@ -98,6 +103,8 @@ export function Equipo({ proyectoId, permisos }: { proyectoId: string; permisos:
 
 function AgregarIntegrante({ proyectoId, puedeCambiarIp, onAgregado }: { proyectoId: string; puedeCambiarIp: boolean; onAgregado: () => Promise<void> }) {
   const [clave, setClave] = useState(0);
+  const [confirmacionIp, setConfirmacionIp] = useState<DatosIntegrante | null>(null);
+  const [guardando, setGuardando] = useState(false);
   const {
     register,
     control,
@@ -110,8 +117,8 @@ function AgregarIntegrante({ proyectoId, puedeCambiarIp, onAgregado }: { proyect
     defaultValues: { usuarioId: "", rolEnProyecto: "Co-investigador", fechaInicio: hoyIso(), fechaFin: "" },
   });
 
-  const enviar = handleSubmit(async (d) => {
-    if (d.rolEnProyecto === "IP" && !window.confirm("El investigador principal actual quedará retirado con fecha de hoy. ¿Continuar?")) return;
+  const guardar = async (d: DatosIntegrante) => {
+    setGuardando(true);
     try {
       await api(`/proyectos/${proyectoId}/integrantes`, json("POST", {
         usuarioId: Number(d.usuarioId),
@@ -125,43 +132,66 @@ function AgregarIntegrante({ proyectoId, puedeCambiarIp, onAgregado }: { proyect
       await onAgregado();
     } catch (e) {
       setError("root", { message: e instanceof Error ? e.message : "Ocurrió un error inesperado." });
+    } finally {
+      setGuardando(false);
     }
+  };
+  const enviar = handleSubmit(async (d) => {
+    if (d.rolEnProyecto === "IP") {
+      setConfirmacionIp(d);
+      return;
+    }
+    await guardar(d);
   });
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-      <h3 className="text-sm font-semibold text-slate-800">Agregar integrante</h3>
-      <ErrorFormulario mensaje={errors.root?.message} />
-      <div className="grid gap-3 md:grid-cols-4">
-        <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio>
-          <Controller
-            control={control}
-            name="usuarioId"
-            render={({ field }) => (
-              <Autocompletar key={clave} id="usuarioId" valor={field.value} onCambio={(v) => field.onChange(v)}
-                buscar={buscarUsuarios} claveConsulta="buscar-usuarios" placeholder="Nombre o correo" invalido={!!errors.usuarioId} />
-            )}
-          />
-        </Campo>
-        <Campo id="rolEnProyecto" etiqueta="Rol" error={errors.rolEnProyecto?.message} obligatorio>
-          <select id="rolEnProyecto" className={claseEntrada} {...register("rolEnProyecto")}>
-            {ROLES_PROYECTO.filter((r) => r !== "IP" || puedeCambiarIp).map((r) => (
-              <option key={r} value={r}>
-                {r === "IP" ? "IP (cambiar investigador principal)" : r}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        <Campo id="fechaInicio" etiqueta="Fecha de inicio" error={errors.fechaInicio?.message}>
-          <input id="fechaInicio" type="date" className={claseEntrada} {...register("fechaInicio")} />
-        </Campo>
-        <Campo id="fechaFin" etiqueta="Fecha de fin" error={errors.fechaFin?.message}>
-          <input id="fechaFin" type="date" className={claseEntrada} {...register("fechaFin")} />
-        </Campo>
-      </div>
-      <div>
-        <Boton type="submit" disabled={isSubmitting}>Agregar</Boton>
-      </div>
-    </form>
+    <>
+      <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+        <h3 className="text-sm font-semibold text-on-surface">Agregar integrante</h3>
+        <ErrorFormulario mensaje={errors.root?.message} />
+        <div className="grid gap-3 md:grid-cols-4">
+          <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio>
+            <Controller
+              control={control}
+              name="usuarioId"
+              render={({ field }) => (
+                <Autocompletar key={clave} id="usuarioId" valor={field.value} onCambio={(v) => field.onChange(v)}
+                  buscar={buscarUsuarios} claveConsulta="buscar-usuarios" placeholder="Nombre o correo" invalido={!!errors.usuarioId}
+                  aria-describedby={errors.usuarioId ? "usuarioId-error" : undefined} />
+              )}
+            />
+          </Campo>
+          <Campo id="rolEnProyecto" etiqueta="Rol" error={errors.rolEnProyecto?.message} obligatorio>
+            <select id="rolEnProyecto" className={claseEntrada} {...register("rolEnProyecto")}>
+              {ROLES_PROYECTO.filter((r) => r !== "IP" || puedeCambiarIp).map((r) => (
+                <option key={r} value={r}>
+                  {r === "IP" ? "IP (cambiar investigador principal)" : r}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo id="fechaInicio" etiqueta="Fecha de inicio" error={errors.fechaInicio?.message}>
+            <input id="fechaInicio" type="date" className={claseEntrada} {...register("fechaInicio")} />
+          </Campo>
+          <Campo id="fechaFin" etiqueta="Fecha de fin" error={errors.fechaFin?.message}>
+            <input id="fechaFin" type="date" className={claseEntrada} {...register("fechaFin")} />
+          </Campo>
+        </div>
+        <div>
+          <Boton type="submit" disabled={isSubmitting || guardando}>Agregar</Boton>
+        </div>
+      </form>
+      <DialogoConfirmacion
+        abierta={confirmacionIp !== null}
+        titulo="Cambiar investigador principal"
+        descripcion="El investigador principal actual quedará retirado con fecha de hoy y se registrará a la persona seleccionada como nueva responsable."
+        textoConfirmar="Sí, cambiar responsable"
+        peligro={false}
+        onCerrar={() => setConfirmacionIp(null)}
+        onConfirmar={() => {
+          if (confirmacionIp) void guardar(confirmacionIp);
+        }}
+      />
+    </>
   );
 }

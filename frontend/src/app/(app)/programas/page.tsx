@@ -21,7 +21,7 @@ export default function Programas() {
     {
       titulo: "Programa",
       celda: (p) => (
-        <Link href={`/programas/${p.id}`} className="font-medium text-emerald-800 hover:underline">
+        <Link href={`/programas/${p.id}`} className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           {p.nombre}
         </Link>
       ),
@@ -32,7 +32,7 @@ export default function Programas() {
 
   return (
     <>
-      <Encabezado titulo="Programas" />
+      <Encabezado titulo="Programas" descripcion="Consulta los programas del centro y revisa quién los coordina y cuántas personas participan." />
       {programas.isPending ? (
         <Cargando />
       ) : programas.isError ? (

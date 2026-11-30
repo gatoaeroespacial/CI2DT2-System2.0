@@ -13,7 +13,7 @@ export default function NuevoAliado() {
   const queryClient = useQueryClient();
   return (
     <>
-      <Encabezado titulo="Nuevo aliado" />
+      <Encabezado titulo="Nuevo aliado" descripcion="Registra una institución u organización para vincularla con proyectos y convocatorias." />
       <FormularioAliado
         textoGuardar="Registrar aliado"
         onGuardar={async (datos) => {

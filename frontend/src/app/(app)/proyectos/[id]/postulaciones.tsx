@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, json } from "@/lib/api";
@@ -126,9 +127,9 @@ export function Postulaciones({ proyectoId, puedeGestionar }: { proyectoId: numb
           className: "whitespace-nowrap",
           celda: (p: Postulacion) => (
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" className="text-sm text-emerald-800 hover:underline" onClick={() => setEdicion(p)}>Editar</button>
+              <button type="button" className="text-sm text-primary hover:underline" onClick={() => setEdicion(p)}>Editar</button>
               {p.tipoConvocatoriaId !== TIPO_INTERNA && (
-                <label className="cursor-pointer text-sm text-emerald-800 hover:underline">
+                <label className="cursor-pointer text-sm text-primary hover:underline">
                   Adjuntar comprobante
                   <input type="file" accept=".pdf,.jpg,.jpeg,.png" className="sr-only" onChange={(e) => {
                     const archivo = e.target.files?.[0];
@@ -140,8 +141,14 @@ export function Postulaciones({ proyectoId, puedeGestionar }: { proyectoId: numb
                   }} />
                 </label>
               )}
-              <button type="button" className="text-sm text-red-700 hover:underline"
-                onClick={() => window.confirm("¿Eliminar esta postulación?") && eliminar.mutate(p)}>Eliminar</button>
+              <ConfirmacionAccion
+                etiqueta="Eliminar"
+                titulo="Eliminar postulación"
+                descripcion={`Se quitará del proyecto la postulación a “${p.convocatoria}”. Esta acción no se puede deshacer.`}
+                textoConfirmar="Sí, eliminar postulación"
+                disabled={eliminar.isPending}
+                onConfirmar={() => eliminar.mutate(p)}
+              />
             </div>
           ),
         }]
@@ -149,7 +156,7 @@ export function Postulaciones({ proyectoId, puedeGestionar }: { proyectoId: numb
   ];
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
       {postulaciones.data.length === 0
         ? <EstadoVacio titulo="El proyecto no se ha postulado a convocatorias" />
         : <Tabla columnas={columnas} filas={postulaciones.data} clave={(p) => p.id} />}
@@ -209,8 +216,8 @@ function FormularioPostulacion({ proyectoId, postulacion, onTerminar }: { proyec
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-      <h3 className="text-sm font-semibold text-slate-800">{postulacion ? "Editar postulación" : "Nueva postulación"}</h3>
+    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+      <h3 className="text-sm font-semibold text-on-surface">{postulacion ? "Editar postulación" : "Nueva postulación"}</h3>
       <ErrorFormulario mensaje={error} />
       <div className="grid gap-3 md:grid-cols-3">
         <Campo id="buscar-convocatoria" etiqueta="Buscar convocatoria">
@@ -272,9 +279,9 @@ function FormularioPostulacion({ proyectoId, postulacion, onTerminar }: { proyec
         </Campo>
       </div>
       {datos.moneda !== "COP" && datos.montoSolicitado && (
-        <p className="text-sm text-slate-700">Equivalente: {formatoCop(enCop(Number(datos.montoSolicitado), datos.moneda, numeroSiHay(datos.tasaCambioEstimada)))}</p>
+        <p className="text-sm text-on-surface">Equivalente: {formatoCop(enCop(Number(datos.montoSolicitado), datos.moneda, numeroSiHay(datos.tasaCambioEstimada)))}</p>
       )}
-      <p className="text-xs text-slate-600">
+      <p className="text-xs text-on-surface-variant">
         En convocatorias externas, para registrar la fecha de presentación indique el id externo y adjunte antes el comprobante de radicación.
       </p>
       <div className="flex gap-3">

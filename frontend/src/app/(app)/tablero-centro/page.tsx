@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery, type UseQueryResult } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
-import { Cargando, EstadoVacio } from "@/components/ui";
+import { Cargando, Encabezado, EstadoVacio, claseEntrada } from "@/components/ui";
 import { api } from "@/lib/api";
 import { type Pagina } from "@/lib/consultas";
 import { fechaCorta, formatoCop } from "@/lib/formato";
@@ -55,20 +55,19 @@ type Proyecto = {
 };
 
 const coloresEstado: Record<string, string> = {
-  "En elaboración": "#94a3b8",
-  "En revisión": "#f59e0b",
-  Devuelto: "#fb923c",
-  Presentado: "#0ea5e9",
-  Aprobado: "#10b981",
-  "En ejecución": "#6366f1",
-  Finalizado: "#14b8a6",
-  "No aprobado": "#ef4444",
-  Suspendido: "#71717a",
+  "En elaboración": "var(--color-outline)",
+  "En revisión": "var(--color-warning)",
+  Devuelto: "var(--color-warning)",
+  Presentado: "var(--color-info)",
+  Aprobado: "var(--color-success)",
+  "En ejecución": "var(--color-primary-container)",
+  Finalizado: "var(--color-info)",
+  "No aprobado": "var(--color-error)",
+  Suspendido: "var(--color-outline-variant)",
 };
 
 const tarjeta = "rounded-xl bg-surface-container-lowest p-space-lg shadow-sm transition-shadow hover:shadow-md";
 const enlace = "font-medium text-primary transition hover:text-secondary";
-const entradaFiltro = "w-full rounded-lg border border-outline-variant bg-surface px-4 py-3 text-sm text-on-surface outline-none transition focus:border-primary focus:ring-2 focus:ring-primary/15";
 
 function IconoMetrica({ nombre }: { nombre: "proyectos" | "propuestas" | "convocatorias" | "tasa" | "hitos" | "avances" | "monto" }) {
   const paths = {
@@ -104,10 +103,10 @@ function TarjetaMetrica({
   return (
     <article className={tarjeta}>
       <div className="flex items-start justify-between gap-3">
-        <p className="font-label-sm text-label-sm uppercase text-on-surface-variant">{etiqueta}</p>
+        <p className="text-sm font-semibold leading-snug text-on-surface">{etiqueta}</p>
         <IconoMetrica nombre={icono} />
       </div>
-      <p className="mt-space-md font-headline-xl text-2xl font-bold tracking-tight text-primary">{valor}</p>
+        <p className="mt-space-md font-headline-md text-3xl font-bold tracking-tight text-primary">{valor}</p>
       <p className="mt-space-xs text-sm leading-relaxed text-on-surface-variant">{detalle}</p>
     </article>
   );
@@ -116,21 +115,21 @@ function TarjetaMetrica({
 function EstadoPildora({ estado }: { estado: string }) {
   const clase =
     estado === "En ejecución" || estado === "Aprobado" || estado === "Abierta"
-      ? "bg-secondary-container/40 text-on-secondary-container"
+      ? "bg-success-container text-on-success-container"
       : estado === "Vencido" || estado === "No aprobado"
-        ? "bg-error-container/60 text-error"
+        ? "bg-error-container text-on-error-container"
         : estado === "En revisión" || estado === "Próxima"
-          ? "bg-surface-container text-primary-container"
+          ? "bg-warning-container text-on-warning-container"
           : "bg-surface-container-low text-on-surface-variant";
 
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${clase}`}>{estado}</span>;
+  return <span className={`inline-flex min-h-7 items-center rounded-full px-3 py-1 text-xs font-semibold ${clase}`}>{estado}</span>;
 }
 
 function ErrorSeccion({ mensaje, reintentar }: { mensaje: string; reintentar: () => void }) {
   return (
-    <div role="alert" className="rounded-lg border border-error/20 bg-error-container/40 p-4 text-sm text-error">
+    <div role="alert" className="rounded-xl border border-error/20 bg-error-container p-4 text-sm text-on-error-container">
       <p>{mensaje}</p>
-      <button type="button" className="mt-2 font-semibold underline underline-offset-2" onClick={reintentar}>
+      <button type="button" className="mt-2 min-h-11 font-semibold underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error" onClick={reintentar}>
         Reintentar
       </button>
     </div>
@@ -166,27 +165,15 @@ export default function TableroCentro() {
 
   return (
     <>
-      <div className="mb-space-lg flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="font-label-sm text-label-sm uppercase text-secondary">CI²DT² · Universidad de Caldas</p>
-          <h1 className="mt-1 font-headline-md text-headline-md font-semibold text-on-surface">Tablero del centro</h1>
-        </div>
-        <label className="flex items-center gap-2 text-sm text-on-surface-variant">
-          <span>Periodo</span>
-          <select aria-label="Año" className={`${entradaFiltro} w-40`} value={anio} onChange={(e) => setAnio(e.target.value)}>
+      <Encabezado titulo="Tablero del centro" descripcion="Revisa el estado de los proyectos, las oportunidades y las tareas que requieren seguimiento.">
+        <label htmlFor="filtro-anio-tablero" className="flex flex-col gap-1 text-sm font-medium text-on-surface">
+          <span>Filtrar por año</span>
+          <select id="filtro-anio-tablero" className={`${claseEntrada} w-40`} value={anio} onChange={(e) => setAnio(e.target.value)}>
             <option value="">Todos los años</option>
             {Array.from({ length: 6 }, (_, i) => actual + 1 - i).map((a) => <option key={a} value={a}>{a}</option>)}
           </select>
         </label>
-      </div>
-
-      <section className="mb-space-lg rounded-xl bg-gradient-to-r from-surface-container-low to-surface px-5 py-5 sm:px-7">
-        <p className="font-label-sm text-label-sm uppercase text-secondary">CI²DT² · Universidad de Caldas</p>
-        <h2 className="mt-2 font-headline-md text-headline-md font-semibold text-on-surface">Resumen ejecutivo</h2>
-        <p className="mt-1 max-w-3xl text-sm leading-relaxed text-on-surface-variant">
-          Estado de proyectos, seguimiento operativo y oportunidades de financiación del centro.
-        </p>
-      </section>
+      </Encabezado>
 
       {tablero.isPending ? (
         <Cargando />
@@ -260,7 +247,7 @@ function Contenido({
                     <div className="flex h-3 overflow-hidden rounded-full bg-surface-container" role="img" aria-label={`${programa}: ${filas.map((f) => `${f.cantidad} ${f.estado}`).join(", ")}`}>
                       {filas.map((f) => (
                         <span key={f.estado} title={`${f.estado}: ${f.cantidad}`}
-                          style={{ width: `${(f.cantidad / total) * 100}%`, backgroundColor: coloresEstado[f.estado] ?? "#64748b" }} />
+                          style={{ width: `${(f.cantidad / total) * 100}%`, backgroundColor: coloresEstado[f.estado] ?? "var(--color-on-surface-variant)" }} />
                       ))}
                     </div>
                   </li>
@@ -270,7 +257,7 @@ function Contenido({
             <ul className="mt-5 flex flex-wrap gap-x-4 gap-y-2 border-t border-outline-variant/50 pt-4 text-xs text-on-surface-variant" aria-label="Estados de proyectos">
               {estados.map((estado) => (
                 <li key={estado} className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: coloresEstado[estado] ?? "#64748b" }} />
+                  <span aria-hidden="true" className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: coloresEstado[estado] ?? "var(--color-on-surface-variant)" }} />
                   {estado}
                 </li>
               ))}

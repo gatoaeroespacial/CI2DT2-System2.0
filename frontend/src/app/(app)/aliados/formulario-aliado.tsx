@@ -72,37 +72,46 @@ export function FormularioAliado({
 
   const texto = (campo: keyof DatosAliado, etiqueta: string, obligatorio = false, ayuda?: string) => (
     <Campo id={campo} etiqueta={etiqueta} error={errors[campo]?.message} obligatorio={obligatorio}>
-      <input id={campo} className={claseEntrada} placeholder={ayuda} aria-invalid={!!errors[campo]} {...register(campo)} />
+      <input id={campo} type={campo === "email" ? "email" : "text"} className={claseEntrada} placeholder={ayuda} aria-invalid={!!errors[campo]} {...register(campo)} />
     </Campo>
   );
 
   return (
-    <form onSubmit={enviar} noValidate className="flex max-w-3xl flex-col gap-6 rounded-lg border border-slate-200 bg-white p-6">
+    <form onSubmit={enviar} noValidate className="flex max-w-3xl flex-col gap-6 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
       <ErrorFormulario mensaje={errors.root?.message} />
-      <div className="grid gap-4 md:grid-cols-2">
-        {texto("nombre", "Nombre", true)}
-        <Campo id="tipoAliadoId" etiqueta="Tipo de aliado" error={errors.tipoAliadoId?.message} obligatorio>
-          <select id="tipoAliadoId" className={claseEntrada} aria-invalid={!!errors.tipoAliadoId} {...register("tipoAliadoId")}>
-            <option value="">Seleccione…</option>
-            {catalogos.data?.tiposAliado.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.nombre}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        {texto("pais", "País", true)}
-        {texto("nit", "NIT", false, "890800128-6 (obligatorio si es de Colombia)")}
-        {texto("ciudad", "Ciudad")}
-        {texto("sector", "Sector")}
-        {texto("representanteLegal", "Representante legal")}
-        {texto("email", "Correo", true)}
-      </div>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Datos de la organización</legend>
+        <p className="text-sm leading-relaxed text-on-surface-variant">Identifica a la institución y el tipo de relación que tiene con el centro.</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          {texto("nombre", "Nombre", true)}
+          <Campo id="tipoAliadoId" etiqueta="Tipo de aliado" error={errors.tipoAliadoId?.message} obligatorio>
+            <select id="tipoAliadoId" className={claseEntrada} aria-invalid={!!errors.tipoAliadoId} {...register("tipoAliadoId")}>
+              <option value="">Seleccione…</option>
+              {catalogos.data?.tiposAliado.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nombre}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          {texto("nit", "NIT", false, "Ej. 890800128-6 (requerido para organizaciones colombianas)")}
+          {texto("sector", "Sector")}
+        </div>
+      </fieldset>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Ubicación y contacto</legend>
+        <div className="grid gap-4 md:grid-cols-2">
+          {texto("pais", "País", true)}
+          {texto("ciudad", "Ciudad")}
+          {texto("representanteLegal", "Representante legal")}
+          {texto("email", "Correo", true)}
+        </div>
+      </fieldset>
       <div className="flex gap-3">
         <Boton type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Guardando…" : textoGuardar}
         </Boton>
-        <Link href="/aliados" className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-800 hover:bg-slate-50">
+        <Link href="/aliados" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant bg-surface px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           Cancelar
         </Link>
       </div>

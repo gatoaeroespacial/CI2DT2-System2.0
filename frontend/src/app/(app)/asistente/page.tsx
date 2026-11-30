@@ -152,23 +152,23 @@ export default function AsistentePage() {
 
   return (
     <section className="mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col">
-      <Encabezado titulo="Asistente IA">
+      <Encabezado titulo="Asistente IA" descripcion="Haz preguntas en lenguaje natural sobre la información del centro disponible para tu rol.">
         <Boton variante="secundario" onClick={iniciarNuevoChat} disabled={!chatListo || cargando}>
           Nuevo chat
         </Boton>
       </Encabezado>
-      {errorAlmacenamiento && <p role="alert" className="mb-3 text-sm text-amber-800">{errorAlmacenamiento}</p>}
+      {errorAlmacenamiento && <p role="alert" className="mb-3 rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">{errorAlmacenamiento}</p>}
       <div role="log" aria-live="polite" className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain pb-6">
         {!chatListo ? (
-          <p role="status" className="m-auto text-sm text-slate-600">Recuperando tu conversación…</p>
+          <p role="status" className="m-auto text-sm text-on-surface-variant">Recuperando tu conversación…</p>
         ) : mensajes.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center px-4 py-12 text-center">
-            <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-emerald-100 text-2xl text-emerald-900" aria-hidden="true">
+            <div className="mb-3 grid h-12 w-12 place-items-center rounded-2xl bg-primary-fixed/40 text-2xl text-primary" aria-hidden="true">
               ✦
             </div>
-            <h2 className="text-2xl font-semibold text-slate-900">Hola, ¿qué quieres consultar?</h2>
-            <p className="mt-2 max-w-lg text-sm text-slate-600">
-              Pregunta en lenguaje natural sobre la información del centro disponible para tu rol.
+            <h2 className="font-headline-md text-headline-md font-semibold text-on-surface">Hola, ¿qué quieres consultar?</h2>
+            <p className="mt-2 max-w-lg text-sm leading-relaxed text-on-surface-variant">
+              Puedes empezar con una de estas preguntas o escribir la tuya.
             </p>
             <div className="mt-7 flex max-w-2xl flex-wrap justify-center gap-2">
               {sugerencias.map((sugerencia) => (
@@ -177,7 +177,7 @@ export default function AsistentePage() {
                   type="button"
                   disabled={cargando}
                   onClick={() => void enviar(sugerencia)}
-                  className="rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-sm text-slate-700 shadow-sm transition hover:border-emerald-300 hover:bg-emerald-50 disabled:opacity-60"
+                  className="min-h-11 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 text-left text-sm font-medium text-on-surface shadow-sm transition-colors hover:border-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {sugerencia}
                 </button>
@@ -191,8 +191,8 @@ export default function AsistentePage() {
                 key={mensaje.id}
                 className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm ${
                   mensaje.autor === "usuario"
-                    ? "ml-auto bg-emerald-800 text-white"
-                    : "mr-auto border border-slate-200 bg-white text-slate-800 shadow-sm"
+                    ? "ml-auto bg-primary-container text-on-primary"
+                    : "mr-auto border border-outline-variant/60 bg-surface-container-lowest text-on-surface shadow-sm"
                 }`}
               >
                 {mensaje.autor === "usuario" ? (
@@ -203,8 +203,8 @@ export default function AsistentePage() {
               </div>
             ))}
             {cargando && (
-              <p role="status" className="mr-auto flex items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-                <span className="h-3 w-3 animate-spin rounded-full border-2 border-emerald-700 border-t-transparent" />
+              <p role="status" className="mr-auto flex items-center gap-2 rounded-xl border border-outline-variant/60 bg-surface-container-lowest px-4 py-3 text-sm text-on-surface-variant">
+                <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
                 Estoy revisando la información para ti…
               </p>
             )}
@@ -212,7 +212,7 @@ export default function AsistentePage() {
         )}
         <div ref={finalMensajesRef} aria-hidden="true" />
       </div>
-      <form onSubmit={enviarFormulario} className="mx-auto w-full max-w-3xl shrink-0 rounded-3xl border border-slate-200 bg-white p-3 shadow-lg">
+      <form onSubmit={enviarFormulario} className="mx-auto w-full max-w-3xl shrink-0 rounded-xl border border-outline-variant bg-surface-container-lowest p-3 shadow-sm">
         <label htmlFor="pregunta-asistente" className="sr-only">
           Escribe una consulta
         </label>
@@ -221,17 +221,18 @@ export default function AsistentePage() {
             id="pregunta-asistente"
             rows={1}
             maxLength={500}
+            aria-describedby="ayuda-pregunta-asistente"
             value={pregunta}
             onChange={(evento) => setPregunta(evento.target.value)}
             onKeyDown={manejarTecla}
             placeholder="Pregunta lo que quieras saber…"
-            className="max-h-32 min-h-12 flex-1 resize-y bg-transparent px-3 py-3 text-sm outline-none"
+            className="max-h-32 min-h-11 flex-1 resize-y rounded-lg bg-transparent px-3 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           />
-          <Boton type="submit" disabled={!chatListo || cargando || !pregunta.trim()} className="rounded-full">
-            Enviar
+          <Boton type="submit" disabled={!chatListo || cargando || !pregunta.trim()}>
+            {cargando ? "Enviando…" : "Enviar"}
           </Boton>
         </div>
-        <p className="px-3 pb-1 text-xs text-slate-500">Las respuestas solo usan información autorizada para tu rol.</p>
+        <p id="ayuda-pregunta-asistente" className="px-3 pb-1 text-sm leading-relaxed text-on-surface-variant">Las respuestas solo usan información autorizada para tu rol. Pulsa Enter para enviar o Mayús + Enter para escribir en otra línea.</p>
       </form>
     </section>
   );

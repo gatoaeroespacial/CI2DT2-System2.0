@@ -4,6 +4,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tansta
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
+import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { Boton, Cargando, claseEntrada, Encabezado, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api } from "@/lib/api";
 import type { Pagina } from "@/lib/consultas";
@@ -46,16 +47,17 @@ export default function Aliados() {
       className: "whitespace-nowrap",
       celda: (a) => (
         <div className="flex gap-2">
-          <Link href={`/aliados/${a.id}`} className="px-2 py-1 text-sm text-emerald-800 hover:underline">
+          <Link href={`/aliados/${a.id}`} className="inline-flex min-h-11 items-center rounded-md px-2 text-sm font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
             Editar
           </Link>
-          <button
-            type="button"
-            className="px-2 py-1 text-sm text-red-700 hover:underline"
-            onClick={() => window.confirm(`¿Eliminar a ${a.nombre}?`) && eliminar.mutate(a)}
-          >
-            Eliminar
-          </button>
+          <ConfirmacionAccion
+            etiqueta="Eliminar"
+            titulo={`Eliminar a ${a.nombre}`}
+            descripcion="El aliado se quitará del catálogo. Esta acción no se puede deshacer."
+            textoConfirmar="Sí, eliminar aliado"
+            disabled={eliminar.isPending}
+            onConfirmar={() => eliminar.mutate(a)}
+          />
         </div>
       ),
     },
@@ -66,14 +68,17 @@ export default function Aliados() {
 
   return (
     <>
-      <Encabezado titulo="Aliados">
-        <Link href="/aliados/nuevo" className="rounded-md bg-emerald-800 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-900">
+      <Encabezado titulo="Aliados" descripcion="Busca y administra las instituciones y organizaciones vinculadas con el centro.">
+        <Link href="/aliados/nuevo" className="inline-flex min-h-11 items-center justify-center rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container">
           Nuevo aliado
         </Link>
       </Encabezado>
-      <form onSubmit={buscar} role="search" className="mb-4 flex gap-3">
-        <input aria-label="Buscar por nombre o NIT" placeholder="Buscar por nombre o NIT" className={claseEntrada}
-          value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+      <form onSubmit={buscar} role="search" className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label htmlFor="buscar-aliado" className="mb-1.5 block text-sm font-semibold text-on-surface">Buscar aliado por nombre o NIT</label>
+          <input id="buscar-aliado" placeholder="Ej. Universidad o número de identificación" className={claseEntrada}
+            value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
+        </div>
         <Boton type="submit" variante="secundario">
           Buscar
         </Boton>
@@ -87,7 +92,7 @@ export default function Aliados() {
       ) : (
         <>
           <Tabla columnas={columnas} filas={datos!.items} clave={(a) => a.id} />
-          <nav aria-label="Paginación" className="mt-4 flex items-center justify-between text-sm text-slate-600">
+          <nav aria-label="Paginación" className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm text-on-surface-variant">
             <span>
               {datos!.total} aliado(s) · Página {datos!.paginaActual} de {totalPaginas}
             </span>

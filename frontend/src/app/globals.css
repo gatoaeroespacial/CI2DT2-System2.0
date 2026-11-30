@@ -59,6 +59,18 @@
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
+  --color-success: #166534;
+  --color-on-success: #ffffff;
+  --color-success-container: #dcfce7;
+  --color-on-success-container: #14532d;
+  --color-warning: #92400e;
+  --color-on-warning: #ffffff;
+  --color-warning-container: #fef3c7;
+  --color-on-warning-container: #713f12;
+  --color-info: #1e40af;
+  --color-on-info: #ffffff;
+  --color-info-container: #dbeafe;
+  --color-on-info-container: #1e3a8a;
 
   --spacing-margin: 1rem;
   --spacing-margin-tablet: 2rem;
@@ -141,7 +153,7 @@ body {
 }
 
 :where(a:any-link, button):focus-visible {
-  outline: 3px solid #026e00;
+  outline: 3px solid var(--color-secondary);
   outline-offset: 2px;
 }
 

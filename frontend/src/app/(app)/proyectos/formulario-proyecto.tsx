@@ -83,7 +83,7 @@ export function FormularioProyecto({
   });
 
   return (
-    <form onSubmit={enviar} noValidate className="flex max-w-4xl flex-col gap-6 rounded-lg border border-slate-200 bg-white p-6">
+    <form onSubmit={enviar} noValidate className="flex max-w-4xl flex-col gap-6 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
       <ErrorFormulario mensaje={errors.root?.message} />
       <Campo id="titulo" etiqueta="Título" error={errors.titulo?.message} obligatorio>
         <input id="titulo" className={claseEntrada} aria-invalid={!!errors.titulo} {...register("titulo")} />
@@ -126,7 +126,7 @@ export function FormularioProyecto({
               ))}
             </select>
             {programaId && adscritos.data?.length === 0 && (
-              <p className="text-xs text-amber-700">El programa no tiene integrantes vigentes. Vincúlelos en Programas.</p>
+              <p className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">El programa no tiene integrantes vigentes. Vincúlelos en Programas.</p>
             )}
           </Campo>
         )}
@@ -154,9 +154,9 @@ export function FormularioProyecto({
             <input id="tasaCambio" type="number" min={0} step="0.0001" className={claseEntrada} aria-invalid={!!errors.tasaCambio} {...register("tasaCambio")} />
           </Campo>
         )}
-        <div className="flex flex-col justify-end text-sm text-slate-700">
+        <div className="flex flex-col justify-end rounded-lg bg-surface-container-low px-3 py-2 text-sm text-on-surface-variant">
           <span className="font-medium">Equivalente en pesos</span>
-          <span>{formatoCop(valorCop)}</span>
+          <span className="mt-1 text-on-surface">{formatoCop(valorCop)}</span>
         </div>
       </div>
       <div className="flex gap-3">

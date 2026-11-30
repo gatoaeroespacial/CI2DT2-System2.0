@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { Boton, Cargando, Encabezado, EstadoError } from "@/components/ui";
 import { api, json } from "@/lib/api";
 import { useAuth } from "@/lib/auth-store";
@@ -16,8 +17,8 @@ import { FormularioConvocatoria, type Convocatoria } from "../formulario-convoca
 function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase text-slate-500">{etiqueta}</dt>
-      <dd className="text-sm text-slate-900">{children}</dd>
+      <dt className="text-sm font-semibold text-on-surface-variant">{etiqueta}</dt>
+      <dd className="mt-1 text-sm leading-relaxed text-on-surface">{children}</dd>
     </div>
   );
 }
@@ -37,7 +38,6 @@ export default function DetalleConvocatoria() {
   const c = convocatoria.data;
 
   const eliminar = async () => {
-    if (!window.confirm(`¿Eliminar la convocatoria "${c.nombre}"?`)) return;
     try {
       await api(`/convocatorias/${id}`, { method: "DELETE" });
       await queryClient.invalidateQueries({ queryKey: ["convocatorias"] });
@@ -50,8 +50,8 @@ export default function DetalleConvocatoria() {
 
   return (
     <>
-      <Encabezado titulo={c.nombre}>
-        <Link href="/convocatorias" className="text-sm text-emerald-800 hover:underline">← Convocatorias</Link>
+      <Encabezado titulo={c.nombre} descripcion="Consulta los datos y documentos de esta convocatoria, o actualiza su información.">
+        <Link href="/convocatorias" className="inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">← Volver a convocatorias</Link>
       </Encabezado>
       {editando ? (
         <FormularioConvocatoria
@@ -67,7 +67,7 @@ export default function DetalleConvocatoria() {
           }}
         />
       ) : (
-        <section className="mb-6 flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+        <section className="mb-6 flex flex-col gap-4 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-6 shadow-sm">
           <dl className="grid gap-4 md:grid-cols-3">
             <Dato etiqueta="Estado">{c.estado}</Dato>
             <Dato etiqueta="Tipo">{c.tipoConvocatoria}</Dato>
@@ -78,20 +78,26 @@ export default function DetalleConvocatoria() {
             <Dato etiqueta="Apertura">{fechaCorta(c.fechaApertura)}</Dato>
             <Dato etiqueta="Cierre">{fechaCorta(c.fechaCierre)}</Dato>
             <Dato etiqueta="Términos de referencia">
-              {c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer" className="text-emerald-800 hover:underline">Abrir enlace</a> : "—"}
+              {c.url ? <a href={c.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-primary underline underline-offset-4 hover:text-secondary">Abrir enlace</a> : "—"}
             </Dato>
           </dl>
           {gestiona && (
             <div className="flex gap-3">
               <Boton variante="secundario" onClick={() => setEditando(true)}>Editar</Boton>
-              <Boton variante="peligro" onClick={eliminar}>Eliminar</Boton>
+              <ConfirmacionAccion
+                etiqueta="Eliminar"
+                titulo="Eliminar convocatoria"
+                descripcion={`Se eliminará “${c.nombre}” del catálogo. Esta acción no se puede deshacer.`}
+                textoConfirmar="Sí, eliminar convocatoria"
+                onConfirmar={() => void eliminar()}
+              />
             </div>
           )}
         </section>
       )}
       {gestiona && (
         <>
-          <h2 className="mb-2 text-lg font-semibold text-slate-900">Documentos (términos de referencia)</h2>
+          <h2 className="mb-3 font-headline-sm text-headline-sm font-semibold text-on-surface">Documentos (términos de referencia)</h2>
           <Documentos proyectoId={c.id} entidadTipo="Convocatoria" permisos={{ puedeGestionarDocumentos: true }} />
         </>
       )}

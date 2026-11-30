@@ -43,31 +43,65 @@ export default function FichaProyecto() {
   if (ficha.isError) return <EstadoError mensaje={ficha.error.message} onReintentar={() => ficha.refetch()} />;
 
   const { proyecto, permisos, flujo } = ficha.data;
+  const paneles: Record<IdPestana, ReactNode> = {
+    general: <General proyecto={proyecto} puedeEditar={permisos.puedeEditar} />,
+    equipo: <Equipo proyectoId={id} permisos={permisos} />,
+    financiacion: <Financiacion proyectoId={id} puedeEditar={permisos.puedeEditar} />,
+    convocatorias: <Postulaciones proyectoId={proyecto.id} puedeGestionar={flujo.puedeGestionarPostulaciones} />,
+    cronograma: <Hitos proyecto={proyecto} puedeGestionar={flujo.puedeGestionarHitos} />,
+    avances: <Avances proyecto={proyecto} puedeRegistrar={flujo.puedeRegistrarAvances} />,
+    revisiones: <Revisiones proyecto={proyecto} />,
+    documentos: <Documentos proyectoId={Number(id)} permisos={permisos} />,
+  };
 
   return (
     <>
-      <Encabezado titulo={proyecto.titulo}>
-        <Link href="/proyectos" className="text-sm text-emerald-800 hover:underline">
-          ← Proyectos
+      <Encabezado titulo={proyecto.titulo} descripcion="Consulta la información, el equipo, el avance y las acciones disponibles para este proyecto.">
+        <Link href="/proyectos" className="inline-flex min-h-11 items-center rounded-lg border border-outline-variant bg-surface-container-lowest px-3 py-2 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+          ← Volver a proyectos
         </Link>
       </Encabezado>
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-slate-700">
-        <span className="font-mono">{proyecto.codigo ?? "Sin código"}</span>
-        <InsigniaEstado estado={proyecto.estado} />
-        <span>{proyecto.programa}</span>
-        <span>IP: {proyecto.investigadorPrincipal}</span>
-        <BarraAvance valor={proyecto.porcentajeAvance} />
-      </div>
+      <section className="relative mb-6 overflow-hidden rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-tertiary-fixed-dim" />
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-surface-container px-2.5 py-1 font-mono text-xs font-medium text-on-surface-variant">
+                {proyecto.codigo ?? "Sin código"}
+              </span>
+              <InsigniaEstado estado={proyecto.estado} />
+            </div>
+            <div>
+              <p className="text-sm font-medium text-on-surface">{proyecto.programa}</p>
+              <p className="mt-1 text-sm text-on-surface-variant">Investigador principal: {proyecto.investigadorPrincipal}</p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5 lg:min-w-56">
+            <span className="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Avance general</span>
+            <BarraAvance valor={proyecto.porcentajeAvance} />
+          </div>
+        </div>
+      </section>
       <PanelFlujo proyecto={proyecto} flujo={flujo} permisos={permisos} />
-      <Pestanas pestanas={PESTANAS} activa={pestana} onCambio={setPestana} />
-      {pestana === "general" && <General proyecto={proyecto} puedeEditar={permisos.puedeEditar} />}
-      {pestana === "equipo" && <Equipo proyectoId={id} permisos={permisos} />}
-      {pestana === "financiacion" && <Financiacion proyectoId={id} puedeEditar={permisos.puedeEditar} />}
-      {pestana === "convocatorias" && <Postulaciones proyectoId={proyecto.id} puedeGestionar={flujo.puedeGestionarPostulaciones} />}
-      {pestana === "cronograma" && <Hitos proyecto={proyecto} puedeGestionar={flujo.puedeGestionarHitos} />}
-      {pestana === "avances" && <Avances proyecto={proyecto} puedeRegistrar={flujo.puedeRegistrarAvances} />}
-      {pestana === "revisiones" && <Revisiones proyecto={proyecto} />}
-      {pestana === "documentos" && <Documentos proyectoId={Number(id)} permisos={permisos} />}
+      <Pestanas
+        pestanas={PESTANAS}
+        activa={pestana}
+        idBase="proyecto-apartados"
+        etiquetaLista="Apartados del proyecto"
+        onCambio={setPestana}
+      />
+      {PESTANAS.map((panel) => (
+        <div
+          key={panel.id}
+          id={`proyecto-apartados-panel-${panel.id}`}
+          role="tabpanel"
+          aria-labelledby={`proyecto-apartados-tab-${panel.id}`}
+          hidden={pestana !== panel.id}
+          tabIndex={0}
+        >
+          {pestana === panel.id ? paneles[panel.id] : null}
+        </div>
+      ))}
     </>
   );
 }
@@ -75,8 +109,8 @@ export default function FichaProyecto() {
 function Dato({ etiqueta, children }: { etiqueta: string; children: ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-medium uppercase text-slate-500">{etiqueta}</dt>
-      <dd className="text-sm text-slate-900">{children}</dd>
+      <dt className="font-label-md text-label-md font-medium uppercase text-on-surface-variant">{etiqueta}</dt>
+      <dd className="mt-1 text-sm text-on-surface">{children}</dd>
     </div>
   );
 }
@@ -119,7 +153,7 @@ function General({ proyecto, puedeEditar }: { proyecto: ProyectoDetalle; puedeEd
     );
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
       <dl className="grid gap-4 md:grid-cols-3">
         <Dato etiqueta="Tipo de proyecto">{proyecto.tipoProyecto}</Dato>
         <Dato etiqueta="Fecha de inicio">{fechaCorta(proyecto.fechaInicio)}</Dato>
@@ -147,15 +181,15 @@ function Revisiones({ proyecto }: { proyecto: ProyectoDetalle }) {
   if (proyecto.revisiones.length === 0) return <EstadoVacio titulo="El proyecto no tiene revisiones registradas" />;
   const cronologico = [...proyecto.revisiones].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id - b.id);
   return (
-    <ol className="relative flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6 pl-10" aria-label="Historial de revisiones">
+    <ol className="relative flex flex-col gap-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 pl-10 shadow-sm sm:p-6 sm:pl-11" aria-label="Historial de revisiones">
       {cronologico.map((r) => (
         <li key={r.id} className="relative">
-          <span className={`absolute -left-6 top-1.5 h-3 w-3 rounded-full ${r.decision === "Devuelve" || r.decision === "No aprobado" ? "bg-orange-500" : "bg-emerald-600"}`} aria-hidden />
-          <p className="text-sm font-medium text-slate-900">
+          <span className={`absolute -left-6 top-1.5 h-3 w-3 rounded-full ${r.decision === "Devuelve" || r.decision === "No aprobado" ? "bg-error" : "bg-primary"}`} aria-hidden />
+          <p className="text-sm font-medium text-on-surface">
             {r.decision} · etapa {r.etapa} → {r.estadoNuevo}
           </p>
-          <p className="text-xs text-slate-600">{fechaHora(r.fecha)} · {r.revisor}</p>
-          {r.observaciones && <p className="mt-1 whitespace-pre-line text-sm text-slate-800">{r.observaciones}</p>}
+          <p className="text-xs text-on-surface-variant">{fechaHora(r.fecha)} · {r.revisor}</p>
+          {r.observaciones && <p className="mt-1 whitespace-pre-line text-sm text-on-surface-variant">{r.observaciones}</p>}
         </li>
       ))}
     </ol>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import type { Pagina } from "@/lib/consultas";
 import { reglasContrasena } from "@/lib/esquemas";
@@ -28,6 +28,7 @@ export function Autocompletar({
   claveConsulta,
   placeholder,
   invalido,
+  "aria-describedby": ariaDescribedby,
   accionExtra,
 }: {
   id: string;
@@ -38,27 +39,65 @@ export function Autocompletar({
   claveConsulta: string;
   placeholder?: string;
   invalido?: boolean;
+  "aria-describedby"?: string;
   accionExtra?: ReactNode;
 }) {
   const [texto, setTexto] = useState(etiquetaInicial ?? "");
   const [abierto, setAbierto] = useState(false);
+  const [opcionActiva, setOpcionActiva] = useState(-1);
   const demorado = useDebounce(texto);
   const listaId = useId();
   const sugerencias = useQuery({
     queryKey: [claveConsulta, demorado],
     queryFn: () => buscar(demorado),
-    enabled: abierto && demorado.trim().length >= 2,
+    enabled: abierto && texto === demorado && demorado.trim().length >= 2,
   });
+  const opciones = sugerencias.data ?? [];
+  const mostrarLista = abierto && texto === demorado && demorado.trim().length >= 2;
+
+  const seleccionar = (opcion: OpcionAutocompletar) => {
+    setTexto(opcion.etiqueta);
+    setAbierto(false);
+    setOpcionActiva(-1);
+    onCambio(String(opcion.id), opcion.etiqueta);
+  };
+
+  const manejarTecla = (evento: KeyboardEvent<HTMLInputElement>) => {
+    if (evento.key === "Escape") {
+      setAbierto(false);
+      setOpcionActiva(-1);
+      return;
+    }
+
+    if (evento.key === "ArrowDown" || evento.key === "ArrowUp") {
+      evento.preventDefault();
+      setAbierto(true);
+      if (opciones.length === 0) return;
+      setOpcionActiva((actual) => {
+        if (evento.key === "ArrowDown") return actual < opciones.length - 1 ? actual + 1 : 0;
+        return actual > 0 ? actual - 1 : opciones.length - 1;
+      });
+      return;
+    }
+
+    if (evento.key === "Enter" && mostrarLista && opcionActiva >= 0 && opciones[opcionActiva]) {
+      evento.preventDefault();
+      seleccionar(opciones[opcionActiva]);
+    }
+  };
 
   return (
     <div className="relative">
       <input
         id={id}
         role="combobox"
-        aria-expanded={abierto}
-        aria-controls={listaId}
+        aria-expanded={mostrarLista}
+        aria-controls={mostrarLista ? listaId : undefined}
+        aria-activedescendant={mostrarLista && opcionActiva >= 0 ? `${listaId}-opcion-${opcionActiva}` : undefined}
         aria-autocomplete="list"
         aria-invalid={invalido}
+        aria-describedby={ariaDescribedby}
+        aria-haspopup="listbox"
         autoComplete="off"
         className={claseEntrada}
         placeholder={placeholder ?? "Escriba al menos 2 letras"}
@@ -66,42 +105,57 @@ export function Autocompletar({
         onChange={(e) => {
           setTexto(e.target.value);
           setAbierto(true);
+          setOpcionActiva(-1);
           if (valor) onCambio("", "");
         }}
         onFocus={() => setAbierto(true)}
-        onBlur={() => setTimeout(() => setAbierto(false), 150)}
+        onKeyDown={manejarTecla}
+        onBlur={(evento) => {
+          const contenedor = evento.currentTarget.parentElement;
+          if (evento.relatedTarget instanceof Node && contenedor?.contains(evento.relatedTarget)) return;
+          setTimeout(() => setAbierto(false), 150);
+        }}
       />
-      {abierto && demorado.trim().length >= 2 && (
-        <ul id={listaId} role="listbox" className="absolute z-10 mt-1 max-h-60 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg">
-          {sugerencias.isPending && <li className="px-3 py-2 text-sm text-slate-500">Buscando…</li>}
-          {sugerencias.data?.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">Sin resultados.</li>}
-          {sugerencias.data?.map((o) => (
-            <li
-              key={o.id}
-              role="option"
-              aria-selected={String(o.id) === valor}
-              className="cursor-pointer px-3 py-2 text-sm hover:bg-emerald-50"
-              tabIndex={-1}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                setTexto(o.etiqueta);
-                setAbierto(false);
-                onCambio(String(o.id), o.etiqueta);
-              }}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter" && e.key !== " ") return;
-                e.preventDefault();
-                setTexto(o.etiqueta);
-                setAbierto(false);
-                onCambio(String(o.id), o.etiqueta);
-              }}
-            >
-              <span className="text-slate-900">{o.etiqueta}</span>
-              {o.detalle && <span className="ml-2 text-xs text-slate-500">{o.detalle}</span>}
-            </li>
-          ))}
-          {accionExtra && <li className="border-t border-slate-100 px-3 py-2 text-sm">{accionExtra}</li>}
-        </ul>
+      {mostrarLista && (
+        <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-outline-variant bg-surface-container-lowest shadow-lg">
+          <ul id={listaId} role="listbox" aria-label="Sugerencias" aria-busy={sugerencias.isPending} className="max-h-60 overflow-auto p-1">
+            {opciones.map((opcion, indice) => (
+              <li
+                key={opcion.id}
+                id={`${listaId}-opcion-${indice}`}
+                role="option"
+                aria-selected={opcionActiva === indice}
+                className={`cursor-pointer rounded-lg px-3 py-2.5 text-sm ${opcionActiva === indice ? "bg-primary-fixed/40" : "hover:bg-surface-container-low"}`}
+                onMouseEnter={() => setOpcionActiva(indice)}
+                onMouseDown={(evento) => evento.preventDefault()}
+                onClick={() => seleccionar(opcion)}
+              >
+                <span className="font-medium text-on-surface">{opcion.etiqueta}</span>
+                {opcion.detalle && <span className="ml-2 text-xs text-on-surface-variant">{opcion.detalle}</span>}
+              </li>
+            ))}
+          </ul>
+          {sugerencias.isPending && <p role="status" className="px-3 py-2 text-sm text-on-surface-variant">Buscando…</p>}
+          {sugerencias.isError && (
+            <div className="border-t border-outline-variant/50 px-3 py-2">
+              <p role="alert" className="text-sm text-error">No se pudo completar la búsqueda.</p>
+              <button
+                type="button"
+                className="mt-1 min-h-11 text-sm font-semibold text-primary underline"
+                onClick={() => void sugerencias.refetch()}
+                onKeyDown={(evento) => {
+                  if (evento.key === "Escape") setAbierto(false);
+                }}
+              >
+                Intentar de nuevo
+              </button>
+            </div>
+          )}
+          {sugerencias.isSuccess && opciones.length === 0 && (
+            <p role="status" className="px-3 py-2 text-sm text-on-surface-variant">No encontramos coincidencias. Revisa el nombre o intenta con otro término.</p>
+          )}
+          {accionExtra && <div className="border-t border-outline-variant/50 px-3 py-2.5 text-sm">{accionExtra}</div>}
+        </div>
       )}
     </div>
   );
@@ -123,22 +177,43 @@ export const buscarUsuarios = async (texto: string): Promise<OpcionAutocompletar
 export function Pestanas<T extends string>({
   pestanas,
   activa,
+  idBase,
+  etiquetaLista = "Secciones",
   onCambio,
 }: {
   pestanas: { id: T; etiqueta: string }[];
   activa: T;
+  idBase: string;
+  etiquetaLista?: string;
   onCambio: (id: T) => void;
 }) {
   return (
-    <div role="tablist" className="mb-4 flex flex-wrap gap-1 border-b border-slate-200">
-      {pestanas.map((p) => (
+    <div role="tablist" aria-label={etiquetaLista} className="mb-5 flex gap-1 overflow-x-auto border-b border-outline-variant/60">
+      {pestanas.map((p, indice) => (
         <button
           key={p.id}
           type="button"
           role="tab"
+          id={`${idBase}-tab-${p.id}`}
+          aria-controls={`${idBase}-panel-${p.id}`}
+          tabIndex={p.id === activa ? 0 : -1}
           aria-selected={p.id === activa}
           onClick={() => onCambio(p.id)}
-          className={`-mb-px border-b-2 px-3 py-2 text-sm ${p.id === activa ? "border-emerald-800 font-medium text-emerald-900" : "border-transparent text-slate-600 hover:text-slate-900"}`}
+          onKeyDown={(evento) => {
+            const teclas = ["ArrowRight", "ArrowLeft", "Home", "End"];
+            if (!teclas.includes(evento.key)) return;
+            evento.preventDefault();
+            const siguiente = evento.key === "Home"
+              ? 0
+              : evento.key === "End"
+                ? pestanas.length - 1
+                : (indice + (evento.key === "ArrowRight" ? 1 : -1) + pestanas.length) % pestanas.length;
+            const boton = evento.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[siguiente];
+            boton?.focus();
+            const pestana = pestanas[siguiente];
+            if (pestana) onCambio(pestana.id);
+          }}
+          className={`min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-medium transition-colors ${p.id === activa ? "border-primary text-primary" : "border-transparent text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface"}`}
         >
           {p.etiqueta}
         </button>
@@ -148,21 +223,21 @@ export function Pestanas<T extends string>({
 }
 
 const coloresEstado: Record<string, string> = {
-  "En elaboración": "bg-slate-200 text-slate-800",
-  "En revisión": "bg-amber-100 text-amber-900",
-  Devuelto: "bg-orange-100 text-orange-900",
-  Presentado: "bg-sky-100 text-sky-900",
-  Aprobado: "bg-emerald-100 text-emerald-900",
-  "En ejecución": "bg-indigo-100 text-indigo-900",
-  Finalizado: "bg-teal-100 text-teal-900",
-  "No aprobado": "bg-red-100 text-red-900",
-  Suspendido: "bg-zinc-200 text-zinc-800",
+  "En elaboración": "bg-surface-container text-on-surface-variant",
+  "En revisión": "bg-warning-container text-on-warning-container",
+  Devuelto: "bg-warning-container text-on-warning-container",
+  Presentado: "bg-info-container text-on-info-container",
+  Aprobado: "bg-success-container text-on-success-container",
+  "En ejecución": "bg-success-container text-on-success-container",
+  Finalizado: "bg-info-container text-on-info-container",
+  "No aprobado": "bg-error-container text-on-error-container",
+  Suspendido: "bg-surface-container-high text-on-surface-variant",
 };
 
 /** Etiqueta de color del estado del proyecto (HU-13 CA-1). */
 export function InsigniaEstado({ estado }: { estado: string }) {
   return (
-    <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${coloresEstado[estado] ?? "bg-slate-100 text-slate-700"}`}>
+    <span className={`inline-flex min-h-7 items-center whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold ${coloresEstado[estado] ?? "bg-surface-container text-on-surface-variant"}`}>
       {estado}
     </span>
   );
@@ -172,11 +247,11 @@ export function InsigniaEstado({ estado }: { estado: string }) {
 export function BarraAvance({ valor }: { valor: number | null }) {
   const pct = Math.max(0, Math.min(100, valor ?? 0));
   return (
-    <div className="flex items-center gap-2" aria-label={`Avance ${pct}%`}>
-      <div className="h-2 w-20 overflow-hidden rounded-full bg-slate-200">
-        <div className="h-full bg-emerald-700" style={{ width: `${pct}%` }} />
+    <div className="flex min-w-24 items-center gap-2" role="progressbar" aria-label="Avance del proyecto" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={`${pct}% completado`}>
+      <div aria-hidden="true" className="h-2.5 min-w-12 flex-1 overflow-hidden rounded-full bg-surface-container">
+        <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${pct}%` }} />
       </div>
-      <span className="text-xs text-slate-600">{pct}%</span>
+      <span className="text-sm font-medium tabular-nums text-on-surface-variant">{pct}%</span>
     </div>
   );
 }
@@ -188,7 +263,7 @@ export function ReglasContrasena({ valor, id }: { valor: string; id?: string }) 
       {reglasContrasena.map((regla) => {
         const cumple = regla.cumple(valor);
         return (
-          <li key={regla.mensaje} className={cumple ? "text-emerald-700" : "text-slate-500"}>
+          <li key={regla.mensaje} className={`flex items-center gap-2 ${cumple ? "text-success" : "text-on-surface-variant"}`}>
             {cumple ? "✓" : "○"} {regla.mensaje}
           </li>
         );
@@ -201,7 +276,7 @@ export function ReglasContrasena({ valor, id }: { valor: string; id?: string }) 
 export function ErrorFormulario({ mensaje }: { mensaje?: string }) {
   if (!mensaje) return null;
   return (
-    <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
+    <p role="alert" className="rounded-lg border border-error/20 bg-error-container px-3 py-2 text-sm text-on-error-container">
       {mensaje}
     </p>
   );

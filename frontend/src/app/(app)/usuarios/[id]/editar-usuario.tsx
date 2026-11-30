@@ -31,7 +31,7 @@ export function EditarUsuario() {
 
   return (
     <>
-      <Encabezado titulo={`Editar usuario · ${original.nombres} ${original.apellidos}`} />
+      <Encabezado titulo={`Editar usuario · ${original.nombres} ${original.apellidos}`} descripcion="Actualiza los datos, los roles y el acceso de esta cuenta." />
       <div className="flex flex-col gap-6">
         <FormularioUsuario
           inicial={aFormulario(original)}
@@ -79,8 +79,8 @@ function AsignarContrasena({ usuarioId }: { usuarioId: string }) {
   });
 
   return (
-    <form onSubmit={enviar} noValidate className="flex max-w-3xl flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
-      <h2 className="text-lg font-semibold text-slate-900">Asignar nueva contraseña</h2>
+    <form onSubmit={enviar} noValidate className="flex max-w-3xl flex-col gap-4 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
+      <h2 className="font-headline-sm text-headline-sm font-semibold text-on-surface">Asignar nueva contraseña</h2>
       <ErrorFormulario mensaje={errors.root?.message} />
       <div className="grid gap-4 md:grid-cols-2">
         <Campo id="nuevaContrasena" etiqueta="Nueva contraseña" error={errors.contrasena?.message} obligatorio>

@@ -22,15 +22,15 @@ export function Markdown({ contenido, className = "" }: MarkdownProps) {
           ol: ({ children }) => <ol className="mb-2 list-decimal space-y-1 pl-5 last:mb-0">{children}</ol>,
           li: ({ children }) => <li className="pl-1">{children}</li>,
           blockquote: ({ children }) => (
-            <blockquote className="mb-2 border-l-4 border-emerald-300 pl-3 italic last:mb-0">{children}</blockquote>
+            <blockquote className="mb-2 border-l-4 border-primary-fixed-dim pl-3 italic last:mb-0">{children}</blockquote>
           ),
           strong: ({ children }) => <strong className="font-bold">{children}</strong>,
           em: ({ children }) => <em className="italic">{children}</em>,
           code: ({ children, className: codeClassName }) =>
             codeClassName ? (
-              <code className="block overflow-x-auto rounded-lg bg-slate-900 p-3 text-xs text-slate-100">{children}</code>
+              <code className="block overflow-x-auto rounded-lg bg-on-surface p-3 text-sm text-surface">{children}</code>
             ) : (
-              <code className="rounded bg-slate-200 px-1 py-0.5 text-xs">{children}</code>
+              <code className="rounded bg-surface-container px-1 py-0.5 text-sm text-on-surface">{children}</code>
             ),
           pre: ({ children }) => <pre className="mb-2 overflow-x-auto last:mb-0">{children}</pre>,
           table: ({ children }) => (
@@ -38,10 +38,10 @@ export function Markdown({ contenido, className = "" }: MarkdownProps) {
               <table className="w-full border-collapse text-left">{children}</table>
             </div>
           ),
-          thead: ({ children }) => <thead className="bg-slate-100">{children}</thead>,
-          th: ({ children }) => <th className="border border-slate-300 px-2 py-1 font-bold">{children}</th>,
-          td: ({ children }) => <td className="border border-slate-300 px-2 py-1 align-top">{children}</td>,
-          hr: () => <hr className="my-3 border-slate-300" />,
+          thead: ({ children }) => <thead className="bg-surface-container-low">{children}</thead>,
+          th: ({ children }) => <th className="border border-outline-variant px-2 py-1 font-bold">{children}</th>,
+          td: ({ children }) => <td className="border border-outline-variant px-2 py-1 align-top">{children}</td>,
+          hr: () => <hr className="my-3 border-outline-variant" />,
           a: ({ href, children }) => (
             <a href={href} target="_blank" rel="noreferrer" className="underline underline-offset-2">
               {children}

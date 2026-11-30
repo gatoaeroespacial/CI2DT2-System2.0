@@ -41,36 +41,43 @@ export default function AvancesPorValidar() {
 
   return (
     <>
-      <Encabezado titulo={`Avances por validar${bandeja.data ? ` (${bandeja.data.total})` : ""}`} />
-      <div className="mb-4 grid gap-3 md:grid-cols-3">
-        <select aria-label="Proyecto" className={claseEntrada} value={proyectoId} onChange={(e) => setProyectoId(e.target.value)}>
-          <option value="">Proyecto: todos</option>
-          {proyectos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-        </select>
-        <input aria-label="Periodo" type="month" className={claseEntrada} value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
-      </div>
+      <Encabezado titulo="Avances por validar" descripcion="Revisa los informes de avance pendientes y registra si se validan o necesitan correcciones." />
+      <section aria-label="Filtros de avances" className="mb-5 grid gap-4 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4 shadow-sm sm:grid-cols-2 sm:p-5">
+        <div>
+          <label htmlFor="filtro-proyecto-avances" className="mb-1.5 block text-sm font-semibold text-on-surface">Filtrar por proyecto</label>
+          <select id="filtro-proyecto-avances" className={claseEntrada} value={proyectoId} onChange={(e) => setProyectoId(e.target.value)}>
+            <option value="">Todos los proyectos</option>
+            {proyectos.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
+          </select>
+        </div>
+        <div>
+          <label htmlFor="filtro-periodo-avances" className="mb-1.5 block text-sm font-semibold text-on-surface">Filtrar por mes</label>
+          <input id="filtro-periodo-avances" type="month" className={claseEntrada} value={periodo} onChange={(e) => setPeriodo(e.target.value)} />
+        </div>
+      </section>
+      {bandeja.data && <p role="status" className="mb-3 text-sm font-medium text-on-surface-variant">{bandeja.data.total} avances pendientes</p>}
       {bandeja.isPending ? (
         <Cargando />
       ) : bandeja.isError ? (
         <EstadoError mensaje={bandeja.error.message} onReintentar={() => bandeja.refetch()} />
       ) : bandeja.data.items.length === 0 ? (
-        <EstadoVacio titulo="No tiene avances pendientes de validar" />
+        <EstadoVacio titulo="No tiene avances pendientes de validar" descripcion="Cuando llegue un informe para revisar, aparecerá aquí." />
       ) : (
         <ul className="flex flex-col gap-3">
           {bandeja.data.items.map((a) => (
-            <li key={a.id} className="rounded-lg border border-slate-200 bg-white p-4">
+            <li key={a.id} className="rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-4 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-medium text-slate-900">{a.titulo}</p>
-                  <p className="text-xs text-slate-600">
-                    <Link href={`/proyectos/${a.proyectoId}`} className="text-emerald-800 hover:underline">{a.codigo} · {a.proyecto}</Link>
+                  <p className="font-semibold text-on-surface">{a.titulo}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-on-surface-variant">
+                    <Link href={`/proyectos/${a.proyectoId}`} className="font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">{a.codigo ?? "Proyecto"} · {a.proyecto}</Link>
                     {` · ${a.programa} · ${a.autor} · ${fechaCortaUtc(a.fechaCaptura)}`}
                     {a.estadoValidacion === "Validado" ? " · Validado por el IP" : ""}
                   </p>
                 </div>
                 <BarraAvance valor={a.porcentajeAvance} />
               </div>
-              <p className="mt-1 text-xs text-slate-500">Validará como: {a.rolValidador}</p>
+              <p className="mt-1 text-sm text-on-surface-variant">Tu rol de revisión: {a.rolValidador}</p>
               <Validar avance={a} onTerminar={() => queryClient.invalidateQueries({ queryKey: ["avances-pendientes"] })} />
             </li>
           ))}

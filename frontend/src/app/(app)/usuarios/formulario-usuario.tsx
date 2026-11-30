@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { Autocompletar, buscarAliados, ReglasContrasena } from "@/components/controles";
+import { Autocompletar, buscarAliados, ErrorFormulario, ReglasContrasena } from "@/components/controles";
 import { Boton, Campo, claseEntrada } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { esquemaUsuario, esquemaUsuarioNuevo, TIPOS_DOCUMENTO, type DatosUsuario } from "@/lib/esquemas";
@@ -107,81 +107,92 @@ export function FormularioUsuario({
   );
 
   return (
-    <form onSubmit={enviar} noValidate className="flex max-w-3xl flex-col gap-6 rounded-lg border border-slate-200 bg-white p-6">
-      {errors.root && (
-        <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800">
-          {errors.root.message}
-        </p>
-      )}
+    <form onSubmit={enviar} noValidate className="flex max-w-3xl flex-col gap-5 rounded-xl border border-outline-variant/60 bg-surface-container-lowest p-5 shadow-sm sm:p-6">
+      <ErrorFormulario mensaje={errors.root?.message} />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {texto("nombres", "Nombres", { obligatorio: true })}
-        {texto("apellidos", "Apellidos", { obligatorio: true })}
-        <Campo id="tipoDocumento" etiqueta="Tipo de documento" error={errors.tipoDocumento?.message}>
-          <select id="tipoDocumento" className={claseEntrada} {...register("tipoDocumento")}>
-            <option value="">Sin especificar</option>
-            {TIPOS_DOCUMENTO.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Campo>
-        {texto("numeroDocumento", "Número de documento")}
-        {texto("email", "Correo", { obligatorio: true, tipo: "email" })}
-        {texto("telefono", "Teléfono")}
-        {texto("cargo", "Cargo")}
-        {texto("dependencia", "Dependencia")}
-        {texto("cvLacUrl", "CvLAC", { ayuda: "https://scienti.minciencias.gov.co/cvlac/…" })}
-        {texto("orcid", "ORCID", { ayuda: "0000-0000-0000-000X" })}
-      </div>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Identificación y contacto</legend>
+        <div className="grid gap-4 md:grid-cols-2">
+          {texto("nombres", "Nombres", { obligatorio: true })}
+          {texto("apellidos", "Apellidos", { obligatorio: true })}
+          <Campo id="tipoDocumento" etiqueta="Tipo de documento" error={errors.tipoDocumento?.message}>
+            <select id="tipoDocumento" className={claseEntrada} {...register("tipoDocumento")}>
+              <option value="">Sin especificar</option>
+              {TIPOS_DOCUMENTO.map((t) => <option key={t} value={t}>{t}</option>)}
+            </select>
+          </Campo>
+          {texto("numeroDocumento", "Número de documento")}
+          {texto("email", "Correo", { obligatorio: true, tipo: "email" })}
+          {texto("telefono", "Teléfono")}
+          {texto("cargo", "Cargo")}
+          {texto("dependencia", "Dependencia")}
+        </div>
+      </fieldset>
 
-      <fieldset aria-describedby={errors.roles ? "roles-error" : undefined}>
-        <legend className="text-sm font-medium text-slate-700">
-          Roles <span className="text-red-600">*</span>
+      <fieldset className="flex flex-col gap-4 rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Información profesional</legend>
+        <p className="text-sm leading-relaxed text-on-surface-variant">Estos datos son opcionales y ayudan a identificar la trayectoria de la persona.</p>
+        <div className="grid gap-4 md:grid-cols-2">
+          {texto("cvLacUrl", "Enlace a CvLAC", { tipo: "url", ayuda: "https://scienti.minciencias.gov.co/cvlac/…" })}
+          {texto("orcid", "ORCID", { ayuda: "0000-0000-0000-000X" })}
+        </div>
+      </fieldset>
+
+      <fieldset aria-describedby={errors.roles ? "roles-ayuda roles-error" : "roles-ayuda"} className="rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+        <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">
+          Roles y acceso <span className="text-error">*</span>
         </legend>
-        <div className="mt-2 flex flex-wrap gap-4">
+        <p id="roles-ayuda" className="mt-1 text-sm leading-relaxed text-on-surface-variant">Los roles determinan qué apartados puede consultar y administrar esta persona.</p>
+        <div className="mt-3 flex flex-wrap gap-2">
           {TODOS_LOS_ROLES.map((rol) => (
-            <label key={rol} className="flex items-center gap-2 text-sm text-slate-800">
-              <input type="checkbox" value={rol} className="h-4 w-4 accent-emerald-800" {...register("roles")} />
+            <label key={rol} className="flex min-h-11 items-center gap-2 rounded-lg border border-outline-variant/60 px-3 text-sm text-on-surface hover:bg-surface-container-low">
+              <input type="checkbox" value={rol} className="h-5 w-5 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" {...register("roles")} />
               {rol}
             </label>
           ))}
         </div>
         {errors.roles && (
-          <p id="roles-error" role="alert" className="mt-1 text-xs text-red-600">
+          <p id="roles-error" role="alert" className="mt-2 text-sm font-medium text-error">
             {errors.roles.message}
           </p>
         )}
       </fieldset>
 
       {esExterno && (
-        <Campo id="aliadoId" etiqueta="Aliado que representa" error={errors.aliadoId?.message} obligatorio>
-          <Controller
-            control={control}
-            name="aliadoId"
-            render={({ field }) => (
-              <Autocompletar
-                id="aliadoId"
-                valor={field.value}
-                etiquetaInicial={nombreAliado}
-                onCambio={(id) => field.onChange(id)}
-                buscar={buscarAliados}
-                claveConsulta="buscar-aliados"
-                invalido={!!errors.aliadoId}
-                accionExtra={
-                  <Link href="/aliados/nuevo" target="_blank" className="text-emerald-800 hover:underline">
-                    + Registrar un aliado nuevo
-                  </Link>
-                }
-              />
-            )}
-          />
-        </Campo>
+        <fieldset className="rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+          <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Vinculación externa</legend>
+          <p id="ayuda-aliado" className="mb-3 text-sm leading-relaxed text-on-surface-variant">Selecciona la organización que representa esta persona.</p>
+          <Campo id="aliadoId" etiqueta="Aliado que representa" error={errors.aliadoId?.message} obligatorio>
+            <Controller
+              control={control}
+              name="aliadoId"
+              render={({ field }) => (
+                <Autocompletar
+                  id="aliadoId"
+                  valor={field.value}
+                  etiquetaInicial={nombreAliado}
+                  onCambio={(id) => field.onChange(id)}
+                  buscar={buscarAliados}
+                  claveConsulta="buscar-aliados"
+                  invalido={!!errors.aliadoId}
+                  aria-describedby={`ayuda-aliado${errors.aliadoId ? " aliadoId-error" : ""}`}
+                  accionExtra={
+                    <Link href="/aliados/nuevo" target="_blank" className="inline-flex min-h-11 items-center font-semibold text-primary underline underline-offset-4 hover:text-secondary">
+                      + Registrar un aliado nuevo
+                    </Link>
+                  }
+                />
+              )}
+            />
+          </Campo>
+        </fieldset>
       )}
 
       {esNuevo && (
-        <Campo id="contrasena" etiqueta="Contraseña inicial" error={errors.contrasena?.message} obligatorio>
+        <fieldset className="rounded-xl border border-outline-variant/60 p-4 sm:p-5">
+          <legend className="px-1 font-headline-sm text-headline-sm font-semibold text-on-surface">Acceso a la plataforma</legend>
+          <p className="mb-3 text-sm leading-relaxed text-on-surface-variant">Define una contraseña inicial para que la persona pueda ingresar por primera vez.</p>
+          <Campo id="contrasena" etiqueta="Contraseña inicial" error={errors.contrasena?.message} obligatorio>
           <input
             id="contrasena"
             type="password"
@@ -192,14 +203,15 @@ export function FormularioUsuario({
             {...register("contrasena")}
           />
           <ReglasContrasena valor={contrasena} id="reglas-contrasena" />
-        </Campo>
+          </Campo>
+        </fieldset>
       )}
 
       <div className="flex gap-3">
         <Boton type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Guardando…" : textoGuardar}
         </Boton>
-        <Link href="/usuarios" className="rounded-md border border-slate-300 px-4 py-2 text-sm text-slate-800 hover:bg-slate-50">
+        <Link href="/usuarios" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-outline-variant bg-surface px-4 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
           Cancelar
         </Link>
       </div>

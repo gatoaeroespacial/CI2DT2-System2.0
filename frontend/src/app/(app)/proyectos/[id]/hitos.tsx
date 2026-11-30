@@ -30,10 +30,10 @@ type Integrante = { usuarioId: number; nombre: string; rolEnProyecto: string; vi
 type AvanceOpcion = { id: number; titulo: string; porcentajeAvance: number | null };
 
 const coloresEstado: Record<string, string> = {
-  Pendiente: "bg-slate-400",
-  "En curso": "bg-sky-600",
-  Completado: "bg-emerald-600",
-  Vencido: "bg-red-600",
+  Pendiente: "bg-outline",
+  "En curso": "bg-info",
+  Completado: "bg-success",
+  Vencido: "bg-error",
 };
 
 /** HU-17: hitos del cronograma ordenados por fecha, en lista y línea de tiempo. */
@@ -63,22 +63,22 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
   const sinCronograma = proyecto.estadoId < 5 || proyecto.estadoId === 8;
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-6">
+    <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
       {hitos.data.length === 0 ? (
         <EstadoVacio titulo="El proyecto no tiene hitos registrados"
           descripcion={sinCronograma ? "El cronograma se crea cuando el Director registra la aprobación del proyecto." : undefined} />
       ) : (
-        <ol className="relative flex flex-col gap-4 border-l-2 border-slate-200 pl-6" aria-label="Línea de tiempo de hitos">
+        <ol className="relative flex flex-col gap-4 border-l-2 border-outline-variant pl-6" aria-label="Línea de tiempo de hitos">
           {hitos.data.map((h) => {
             const esResponsable = h.responsableId === usuarioId;
             const activo = h.estado !== "Completado";
             return (
               <li key={h.id} className="relative">
-                <span className={`absolute -left-[31px] top-1.5 h-3 w-3 rounded-full ${coloresEstado[h.estado] ?? "bg-slate-400"}`} aria-hidden />
+                <span className={`absolute -left-[31px] top-1.5 h-3 w-3 rounded-full ${coloresEstado[h.estado] ?? "bg-outline"}`} aria-hidden />
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-medium text-slate-900">{h.titulo}</p>
-                    <p className="text-xs text-slate-600">
+                    <p className="text-sm font-medium text-on-surface">{h.titulo}</p>
+                    <p className="text-xs text-on-surface-variant">
                       {fechaCorta(h.fechaLimite)} · {h.tipoHito} · {h.estado}
                       {h.responsable ? ` · Responsable: ${h.responsable}` : ""}
                       {h.fechaCompletado ? ` · Completado el ${fechaCorta(h.fechaCompletado)}` : ""}
@@ -86,9 +86,9 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
                       {` · Alerta ${h.alertarDias ?? 7} días antes`}
                     </p>
                     {h.reprogramaciones.length > 0 && (
-                      <details className="mt-1 text-xs text-slate-700">
-                        <summary className="cursor-pointer text-slate-600">Reprogramado {h.reprogramaciones.length} vez(es)</summary>
-                        <ul className="mt-1 flex flex-col gap-1 border-l-2 border-slate-200 pl-3">
+                      <details className="mt-1 text-xs text-on-surface">
+                        <summary className="cursor-pointer text-on-surface-variant">Reprogramado {h.reprogramaciones.length} vez(es)</summary>
+                        <ul className="mt-1 flex flex-col gap-1 border-l-2 border-outline-variant pl-3">
                           {h.reprogramaciones.map((r) => (
                             <li key={r.fecha}>
                               {fechaHora(r.fecha)}: del {r.fechaAnterior ? fechaCorta(r.fechaAnterior) : "—"} al{" "}
@@ -104,13 +104,13 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
                   {activo && (
                     <div className="flex flex-wrap gap-2 text-sm">
                       {h.estado === "Pendiente" && (esResponsable || puedeGestionar) && (
-                        <button type="button" className="text-sky-800 hover:underline" onClick={() => iniciar.mutate(h)}>Marcar en curso</button>
+                        <button type="button" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={() => iniciar.mutate(h)}>Marcar en curso</button>
                       )}
                       {(esResponsable || puedeGestionar) && (
-                        <button type="button" className="text-emerald-800 hover:underline" onClick={() => setCompletando(h)}>Completar</button>
+                        <button type="button" className="text-primary hover:underline" onClick={() => setCompletando(h)}>Completar</button>
                       )}
                       {puedeGestionar && (
-                        <button type="button" className="text-slate-700 hover:underline" onClick={() => setEdicion(h)}>Editar / reprogramar</button>
+                        <button type="button" className="text-on-surface hover:underline" onClick={() => setEdicion(h)}>Editar / reprogramar</button>
                       )}
                     </div>
                   )}
@@ -143,7 +143,7 @@ function Completar({ proyectoId, hito, onTerminar }: { proyectoId: number; hito:
     onError: (e) => toast.error(e.message),
   });
   return (
-    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md bg-slate-50 p-3">
+    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md bg-surface-container-low p-3">
       <Campo id={`evidencia-${hito.id}`} etiqueta="Avance de evidencia (opcional)">
         <select id={`evidencia-${hito.id}`} className={claseEntrada} value={avanceId} onChange={(e) => setAvanceId(e.target.value)}>
           <option value="">Sin avance vinculado</option>
@@ -208,8 +208,8 @@ function FormularioHito({ proyecto, hito, onTerminar }: { proyecto: ProyectoDeta
   };
 
   return (
-    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-slate-100 pt-4">
-      <h3 className="text-sm font-semibold text-slate-800">{hito ? "Editar o reprogramar hito" : "Nuevo hito"}</h3>
+    <form onSubmit={enviar} noValidate className="flex flex-col gap-3 border-t border-outline-variant pt-4">
+      <h3 className="text-sm font-semibold text-on-surface">{hito ? "Editar o reprogramar hito" : "Nuevo hito"}</h3>
       <ErrorFormulario mensaje={error} />
       <div className="grid gap-3 md:grid-cols-3">
         <Campo id="titulo-hito" etiqueta="Título" obligatorio>
@@ -241,7 +241,7 @@ function FormularioHito({ proyecto, hito, onTerminar }: { proyecto: ProyectoDeta
           </Campo>
         )}
       </div>
-      {fueraVigencia && <p role="status" className="text-sm text-amber-800">La fecha límite queda fuera de la vigencia del proyecto.</p>}
+      {fueraVigencia && <p role="status" className="rounded-lg bg-warning-container px-3 py-2 text-sm text-on-warning-container">La fecha límite queda fuera de la vigencia del proyecto.</p>}
       <div className="flex gap-3">
         <Boton type="submit" disabled={guardando}>Guardar hito</Boton>
         <Boton variante="secundario" onClick={onTerminar}>Cancelar</Boton>
