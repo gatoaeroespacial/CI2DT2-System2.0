@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ConfirmacionAccion, DialogoConfirmacion } from "@/components/confirmacion-accion";
-import { Autocompletar, buscarUsuarios, ErrorFormulario } from "@/components/controles";
+import { Autocompletar, buscarUsuariosDelPrograma, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, json } from "@/lib/api";
 import { esquemaIntegrante, nulo, ROLES_PROYECTO, type DatosIntegrante } from "@/lib/esquemas";
@@ -27,7 +27,7 @@ type Integrante = {
 };
 
 /** HU-09: equipo del proyecto con enlaces a CvLAC y ORCID. */
-export function Equipo({ proyectoId, permisos }: { proyectoId: string; permisos: Permisos }) {
+export function Equipo({ proyectoId, programa, permisos }: { proyectoId: string; programa: string; permisos: Permisos }) {
   const queryClient = useQueryClient();
   const integrantes = useQuery({
     queryKey: ["proyecto-integrantes", proyectoId],
@@ -96,12 +96,12 @@ export function Equipo({ proyectoId, permisos }: { proyectoId: string; permisos:
       ) : (
         <Tabla columnas={columnas} filas={integrantes.data} clave={(i) => i.id} />
       )}
-      {permisos.puedeEditar && <AgregarIntegrante proyectoId={proyectoId} puedeCambiarIp={permisos.puedeCambiarIp} onAgregado={refrescar} />}
+      {permisos.puedeEditar && <AgregarIntegrante proyectoId={proyectoId} programa={programa} puedeCambiarIp={permisos.puedeCambiarIp} onAgregado={refrescar} />}
     </section>
   );
 }
 
-function AgregarIntegrante({ proyectoId, puedeCambiarIp, onAgregado }: { proyectoId: string; puedeCambiarIp: boolean; onAgregado: () => Promise<void> }) {
+function AgregarIntegrante({ proyectoId, programa, puedeCambiarIp, onAgregado }: { proyectoId: string; programa: string; puedeCambiarIp: boolean; onAgregado: () => Promise<void> }) {
   const [clave, setClave] = useState(0);
   const [confirmacionIp, setConfirmacionIp] = useState<DatosIntegrante | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -150,13 +150,14 @@ function AgregarIntegrante({ proyectoId, puedeCambiarIp, onAgregado }: { proyect
         <h3 className="text-sm font-semibold text-on-surface">Agregar integrante</h3>
         <ErrorFormulario mensaje={errors.root?.message} />
         <div className="grid gap-3 md:grid-cols-4">
-          <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio>
+          <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio
+            ayuda={`✓ pertenece a ${programa} · ⚠ es de otro programa`}>
             <Controller
               control={control}
               name="usuarioId"
               render={({ field }) => (
                 <Autocompletar key={clave} id="usuarioId" valor={field.value} onCambio={(v) => field.onChange(v)}
-                  buscar={buscarUsuarios} claveConsulta="buscar-usuarios" placeholder="Nombre o correo" invalido={!!errors.usuarioId}
+                  buscar={buscarUsuariosDelPrograma(programa)} claveConsulta={`buscar-usuarios-${programa}`} placeholder="Nombre o correo" invalido={!!errors.usuarioId}
                   aria-describedby={errors.usuarioId ? "usuarioId-error" : undefined} />
               )}
             />

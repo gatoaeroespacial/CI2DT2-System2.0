@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { ConfirmacionAccion } from "@/components/confirmacion-accion";
-import { Autocompletar, buscarAliados, buscarUsuarios, ErrorFormulario, Pestanas } from "@/components/controles";
+import { Autocompletar, buscarAliados, buscarUsuariosDelPrograma, ErrorFormulario, Pestanas } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, Encabezado, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, ApiError, json } from "@/lib/api";
 import { useAuth } from "@/lib/auth-store";
@@ -69,7 +69,7 @@ export default function DetallePrograma() {
       <div className="flex flex-col gap-6">
         <DatosGenerales programa={programa.data} editable={esDirectivo} />
         <Objetivos programaId={id} objetivos={programa.data.objetivos} editable={esDirectivo} />
-        <Integrantes programaId={id} puedeAsignarCoordinador={esDirectivo} />
+        <Integrantes programaId={id} programa={programa.data.nombre} puedeAsignarCoordinador={esDirectivo} />
         <AliadosPrograma programaId={id} aliados={programa.data.aliados} />
       </div>
     </>
@@ -234,7 +234,7 @@ function Objetivos({ programaId, objetivos, editable }: { programaId: string; ob
   );
 }
 
-function Integrantes({ programaId, puedeAsignarCoordinador }: { programaId: string; puedeAsignarCoordinador: boolean }) {
+function Integrantes({ programaId, programa, puedeAsignarCoordinador }: { programaId: string; programa: string; puedeAsignarCoordinador: boolean }) {
   const queryClient = useQueryClient();
   const [pestana, setPestana] = useState<"vigentes" | "historicos">("vigentes");
   const integrantes = useQuery({
@@ -316,12 +316,12 @@ function Integrantes({ programaId, puedeAsignarCoordinador }: { programaId: stri
           ))}
         </div>
       ))}
-      <Vincular programaId={programaId} puedeAsignarCoordinador={puedeAsignarCoordinador} />
+      <Vincular programaId={programaId} programa={programa} puedeAsignarCoordinador={puedeAsignarCoordinador} />
     </Seccion>
   );
 }
 
-function Vincular({ programaId, puedeAsignarCoordinador }: { programaId: string; puedeAsignarCoordinador: boolean }) {
+function Vincular({ programaId, programa, puedeAsignarCoordinador }: { programaId: string; programa: string; puedeAsignarCoordinador: boolean }) {
   const queryClient = useQueryClient();
   const [clave, setClave] = useState(0);
   const {
@@ -359,13 +359,14 @@ function Vincular({ programaId, puedeAsignarCoordinador }: { programaId: string;
       <h3 className="text-sm font-semibold text-on-surface">Vincular integrante</h3>
       <ErrorFormulario mensaje={errors.root?.message} />
       <div className="grid gap-3 md:grid-cols-4">
-        <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio>
+        <Campo id="usuarioId" etiqueta="Usuario" error={errors.usuarioId?.message} obligatorio
+            ayuda={`✓ pertenece a ${programa} · ⚠ es de otro programa`}>
           <Controller
             control={control}
             name="usuarioId"
             render={({ field }) => (
               <Autocompletar key={clave} id="usuarioId" valor={field.value} onCambio={(v) => field.onChange(v)}
-                buscar={buscarUsuarios} claveConsulta="buscar-usuarios" placeholder="Nombre o correo" invalido={!!errors.usuarioId}
+                buscar={buscarUsuariosDelPrograma(programa)} claveConsulta={`buscar-usuarios-${programa}`} placeholder="Nombre o correo" invalido={!!errors.usuarioId}
                 aria-describedby={errors.usuarioId ? "usuarioId-error" : undefined} />
             )}
           />

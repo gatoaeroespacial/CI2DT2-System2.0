@@ -48,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly string _conexion;
     public EmailSenderFalso Correos { get; } = new();
+    public AgenteFormulacionFalso Agente { get; } = new();
 
     public ApiFactory()
     {
@@ -74,6 +75,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             s.RemoveAll<IEmailSender>();
             s.AddSingleton<IEmailSender>(Correos);
+            s.RemoveAll<Ci2dt2.Application.Asistente.IAgenteFormulacionGuiada>();
+            s.AddSingleton<Ci2dt2.Application.Asistente.IAgenteFormulacionGuiada>(Agente);
         });
     }
 

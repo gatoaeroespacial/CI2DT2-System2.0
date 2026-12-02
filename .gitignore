@@ -12,3 +12,6 @@ appsettings.*.local.json
 
 # Herramientas
 .claude/settings.local.json
+
+# Archivos temporales de Office
+~$*

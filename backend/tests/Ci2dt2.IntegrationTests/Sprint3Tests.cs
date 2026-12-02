@@ -272,7 +272,7 @@ public class Sprint3Tests(ApiFactory api)
     {
         var e = await api.EscenarioAsync();
         var id = await e.PropuestaCompletaAsync();
-        await api.ConCronogramaAsync(id, 5);
+        await api.ConCronogramaAsync(id, 6);
         var externo = await api.UsuarioAsync("noint", "Investigador");
 
         // CA-2: responsable que no pertenece al proyecto → 422.
@@ -298,11 +298,44 @@ public class Sprint3Tests(ApiFactory api)
         Assert.True(await api.TieneNotificacionAsync(e.Coordinador.Id, "HitoReprogramado", hito.Id));
         Assert.Single(await api.EsperarLogsAsync(l => l.Accion == "REPROGRAMA" && l.RecursoId == hito.Id.ToString()));
 
-        // CA-4: completar registra la fecha del día.
+        // Sin un avance al 100 % validado el hito no se completa (ni con un avance al 0 % validado).
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.CliIp.PostAsJsonAsync($"/api/v1/hitos/{hito.Id}/completar", new { })).StatusCode);
+        var parcial = await RegistrarYValidarAsync(e, id, hito.Id, 0m);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity,
+            (await e.CliIp.PostAsJsonAsync($"/api/v1/hitos/{hito.Id}/completar", new { avanceId = parcial })).StatusCode);
+
+        // Al 100 % pero pendiente de validación tampoco.
+        var final = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Entrega", porcentajeAvance = 100m, hitoId = hito.Id });
+        var finalId = (await final.Content.ReadFromJsonAsync<AvanceGuardadoDto>())!.Id;
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.CliIp.PostAsJsonAsync($"/api/v1/hitos/{hito.Id}/completar", new { })).StatusCode);
+
+        // CA-4: validado al 100 %, completar registra la fecha del día y el proyecto queda al 100 % (1 de 1 hitos).
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await e.CliCoordinador.PostAsJsonAsync($"/api/v1/avances/{finalId}/validaciones", new { resultado = "Validado" })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await e.CliIp.PostAsJsonAsync($"/api/v1/hitos/{hito.Id}/completar", new { })).StatusCode);
         var completado = await api.EnBaseDatosAsync(db => db.Hitos.SingleAsync(h => h.Id == hito.Id));
         Assert.Equal("Completado", completado.Estado);
         Assert.NotNull(completado.FechaCompletado);
+        Assert.Equal(100m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
+
+        // Un hito nuevo cambia el total: 1 de 2 hitos completados = 50 %.
+        Assert.Equal(HttpStatusCode.Created, (await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/hitos",
+            new { tipoHitoId = 1, titulo = "Entregable 2", fechaLimite = "2027-06-01", responsableId = e.Ip.Id })).StatusCode);
+        Assert.Equal(50m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
+
+        // Un hito completado no admite nuevos avances.
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances",
+            new { titulo = "Otro", porcentajeAvance = 100m, hitoId = hito.Id })).StatusCode);
+    }
+
+    private static async Task<int> RegistrarYValidarAsync(Escenario e, int proyectoId, int hitoId, decimal porcentaje)
+    {
+        var registro = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{proyectoId}/avances",
+            new { titulo = $"Avance {porcentaje}", porcentajeAvance = porcentaje, hitoId });
+        var avanceId = (await registro.Content.ReadFromJsonAsync<AvanceGuardadoDto>())!.Id;
+        Assert.Equal(HttpStatusCode.NoContent,
+            (await e.CliCoordinador.PostAsJsonAsync($"/api/v1/avances/{avanceId}/validaciones", new { resultado = "Validado" })).StatusCode);
+        return avanceId;
     }
 
     [Fact]

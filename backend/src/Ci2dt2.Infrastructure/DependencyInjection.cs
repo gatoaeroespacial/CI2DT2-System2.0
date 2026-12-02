@@ -37,6 +37,9 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(20));
         services.AddHttpClient<IAgenteFormulacionService, GeminiAgenteFormulacionService>(client =>
             client.Timeout = TimeSpan.FromMinutes(2));
+        services.AddHttpClient<IAgenteFormulacionGuiada, GeminiFormulacionGuiadaService>(client =>
+            client.Timeout = TimeSpan.FromMinutes(3));
+        services.AddSingleton<IExportadorCronograma, ExportadorCronogramaXlsx>();
         services.AddScoped<InicializadorBaseDatos>();
 
         services.Configure<OpcionesJwt>(configuracion.GetSection(OpcionesJwt.Seccion));

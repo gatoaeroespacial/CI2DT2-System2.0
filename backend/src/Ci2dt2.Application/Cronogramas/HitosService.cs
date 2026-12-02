@@ -1,3 +1,4 @@
+using Ci2dt2.Application.Avances;
 using Ci2dt2.Application.Common;
 using Ci2dt2.Application.Proyectos;
 using Ci2dt2.Application.Seguridad;
@@ -36,6 +37,12 @@ public sealed class HitoDetalle
     public string Estado { get; init; } = "";
     public DateTime? FechaCompletado { get; init; }
     public int AvancesVinculados { get; init; }
+
+    /// <summary>Progreso del hito: porcentaje del avance validado (Coordinador o Director) más alto; 100 si está completado.</summary>
+    public decimal PorcentajeAvance { get; init; }
+
+    /// <summary>Tiene un avance al 100 % validado, requisito para completarlo.</summary>
+    public bool ListoParaCompletar { get; init; }
     public IReadOnlyList<ReprogramacionHito> Reprogramaciones { get; set; } = [];
 }
 
@@ -82,7 +89,17 @@ public sealed class HitosService(
             SELECT h.Id, h.TipoHitoId, th.Nombre AS TipoHito, h.Titulo, CAST(h.FechaLimite AS datetime2) AS FechaLimite,
                    h.AlertarDias, h.ResponsableId, u.Nombres + ' ' + u.Apellidos AS Responsable, h.Estado,
                    CAST(h.FechaCompletado AS datetime2) AS FechaCompletado,
-                   (SELECT COUNT(*) FROM Avances a WHERE a.HitoId = h.Id AND a.Activo = 1) AS AvancesVinculados
+                   (SELECT COUNT(*) FROM Avances a WHERE a.HitoId = h.Id AND a.Activo = 1) AS AvancesVinculados,
+                   CASE WHEN h.Estado = N'Completado' THEN CAST(100 AS decimal(5,2))
+                        ELSE ISNULL((SELECT MAX(a.PorcentajeAvance) FROM Avances a
+                                     WHERE a.HitoId = h.Id AND a.Activo = 1 AND a.EstadoValidacion = N'Validado'
+                                       AND EXISTS (SELECT 1 FROM AvanceValidaciones v WHERE v.AvanceId = a.Id AND v.Activo = 1
+                                                   AND v.Resultado = N'Validado' AND v.RolValidador <> N'IP')), 0) END AS PorcentajeAvance,
+                   CAST(CASE WHEN EXISTS (SELECT 1 FROM Avances a
+                                          WHERE a.HitoId = h.Id AND a.Activo = 1 AND a.PorcentajeAvance >= 100 AND a.EstadoValidacion = N'Validado'
+                                            AND EXISTS (SELECT 1 FROM AvanceValidaciones v WHERE v.AvanceId = a.Id AND v.Activo = 1
+                                                        AND v.Resultado = N'Validado' AND v.RolValidador <> N'IP'))
+                             THEN 1 ELSE 0 END AS bit) AS ListoParaCompletar
             FROM Hitos h
             JOIN Cronogramas c ON c.Id = h.CronogramaId
             JOIN TiposHito th ON th.Id = h.TipoHitoId
@@ -129,6 +146,9 @@ public sealed class HitosService(
             Orden = orden + 1,
         };
         db.Hitos.Add(hito);
+        await db.SaveChangesAsync(ct);
+        // Un hito nuevo cambia el total del cronograma y, con él, el porcentaje del proyecto.
+        await RecalcularAvanceProyectoAsync(db, proyectoId, ct);
         await db.SaveChangesAsync(ct);
         return new HitoGuardado(hito.Id, AdvertenciaVigencia(proyecto, hito.FechaLimite));
     }
@@ -179,7 +199,10 @@ public sealed class HitosService(
         await db.SaveChangesAsync(ct);
     }
 
-    /// <summary>CA-4: completar registra la fecha del día y permite vincular un avance como evidencia.</summary>
+    /// <summary>
+    /// CA-4: completar registra la fecha del día. Un hito solo se completa cuando tiene un avance al 100 %
+    /// validado por el Coordinador o el Director; ese avance queda como evidencia.
+    /// </summary>
     public async Task CompletarAsync(int hitoId, CompletarHitoRequest r, UsuarioAutenticado actor, CancellationToken ct = default)
     {
         var hito = await CargarAsync(hitoId, ct);
@@ -187,16 +210,41 @@ public sealed class HitosService(
         if (hito.Estado == EstadosHito.Completado)
             throw new ReglaNegocioException("El hito ya está completado.");
 
+        var evidencias = AvancesAlCienValidados(hito.Id);
         if (r.AvanceId is { } avanceId)
-        {
-            var avance = await db.Avances.FirstOrDefaultAsync(a => a.Id == avanceId && a.ProyectoId == hito.Cronograma!.ProyectoId && a.Activo, ct)
-                ?? throw new ReglaNegocioException("El avance de evidencia no pertenece al proyecto.");
-            avance.HitoId = hito.Id;
-        }
+            evidencias = evidencias.Where(a => a.Id == avanceId);
+        if (!await evidencias.AnyAsync(ct))
+            throw new ReglaNegocioException(r.AvanceId is null
+                ? "Para completar el hito debe tener un avance al 100 % validado por el Coordinador o el Director."
+                : "El avance de evidencia debe ser de este hito, estar al 100 % y validado por el Coordinador o el Director.");
 
         hito.Estado = EstadosHito.Completado;
         hito.FechaCompletado = Hoy;
         await db.SaveChangesAsync(ct);
+        await RecalcularAvanceProyectoAsync(db, hito.Cronograma!.ProyectoId!.Value, ct);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>Avances del hito al 100 % cuya última validación (Coordinador o Director) los aprobó.</summary>
+    private IQueryable<Avance> AvancesAlCienValidados(int hitoId) =>
+        db.Avances.Where(a => a.HitoId == hitoId && a.Activo && a.PorcentajeAvance >= 100
+            && a.EstadoValidacion == EstadosAvance.Validado
+            && db.AvanceValidaciones.Any(v => v.AvanceId == a.Id && v.Activo
+                && v.Resultado == EstadosAvance.Validado && v.RolValidador != EstadosAvance.RolIp));
+
+    /// <summary>
+    /// El porcentaje del proyecto es la proporción de hitos completados del cronograma
+    /// (el porcentaje de cada avance mide el progreso de su hito).
+    /// </summary>
+    public static async Task RecalcularAvanceProyectoAsync(IApplicationDbContext db, int proyectoId, CancellationToken ct)
+    {
+        var proyecto = await db.Proyectos.FirstOrDefaultAsync(p => p.Id == proyectoId, ct);
+        if (proyecto is null)
+            return;
+        var hitos = db.Hitos.Where(h => h.Activo && h.Cronograma!.Activo && h.Cronograma.ProyectoId == proyectoId);
+        var total = await hitos.CountAsync(ct);
+        var completados = await hitos.CountAsync(h => h.Estado == EstadosHito.Completado, ct);
+        proyecto.PorcentajeAvance = total == 0 ? 0 : Math.Round(100m * completados / total, 2);
     }
 
     // ----- Reglas -----

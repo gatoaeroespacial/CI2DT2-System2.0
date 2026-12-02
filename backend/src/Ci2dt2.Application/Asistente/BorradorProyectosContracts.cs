@@ -28,7 +28,9 @@ public sealed record BorradorResumenItem(
     int SeccionesCompletadas,
     int TotalSecciones,
     DateTime CreadoEn,
-    DateTime? ActualizadoEn);
+    DateTime? ActualizadoEn,
+    int? ProyectoId = null,
+    string? Plantilla = null);
 
 public sealed record BorradorSeccionDetalle(
     int Id,
@@ -38,7 +40,10 @@ public sealed record BorradorSeccionDetalle(
     int Orden,
     string Estado,
     string? ObservacionesIA,
-    int ConteoPalabras);
+    int ConteoPalabras,
+    string? Numero = null,
+    int Nivel = 1,
+    string? Guia = null);
 
 public sealed record BorradorMensajeDetalle(
     long Id,
@@ -62,5 +67,13 @@ public sealed record BorradorProyectoDetalle(
     DateTime CreadoEn,
     DateTime? ActualizadoEn,
     IReadOnlyList<BorradorSeccionDetalle> Secciones,
-    IReadOnlyList<BorradorMensajeDetalle> Mensajes);
+    IReadOnlyList<BorradorMensajeDetalle> Mensajes,
+    string? IdeaCentral = null,
+    int? ConvocatoriaId = null,
+    int? PlantillaId = null,
+    string? Plantilla = null,
+    bool TieneTdr = false,
+    string? CronogramaPropuestoJson = null,
+    int? ProyectoId = null,
+    string? CodigoProyecto = null);
 

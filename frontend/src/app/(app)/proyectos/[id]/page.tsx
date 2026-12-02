@@ -45,7 +45,7 @@ export default function FichaProyecto() {
   const { proyecto, permisos, flujo } = ficha.data;
   const paneles: Record<IdPestana, ReactNode> = {
     general: <General proyecto={proyecto} puedeEditar={permisos.puedeEditar} />,
-    equipo: <Equipo proyectoId={id} permisos={permisos} />,
+    equipo: <Equipo proyectoId={id} programa={proyecto.programa} permisos={permisos} />,
     financiacion: <Financiacion proyectoId={id} puedeEditar={permisos.puedeEditar} />,
     convocatorias: <Postulaciones proyectoId={proyecto.id} puedeGestionar={flujo.puedeGestionarPostulaciones} />,
     cronograma: <Hitos proyecto={proyecto} puedeGestionar={flujo.puedeGestionarHitos} />,
@@ -79,6 +79,7 @@ export default function FichaProyecto() {
           <div className="flex flex-col gap-1.5 lg:min-w-56">
             <span className="text-xs font-medium uppercase tracking-wide text-on-surface-variant">Avance general</span>
             <BarraAvance valor={proyecto.porcentajeAvance} />
+            <span className="text-xs text-on-surface-variant">Según los hitos completados del cronograma</span>
           </div>
         </div>
       </section>

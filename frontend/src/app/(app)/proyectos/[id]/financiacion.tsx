@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { Autocompletar, buscarAliados, ErrorFormulario } from "@/components/controles";
+import { Autocompletar, buscarAliados, EntradaCantidad, ErrorFormulario } from "@/components/controles";
 import { ConfirmacionAccion } from "@/components/confirmacion-accion";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, json } from "@/lib/api";
@@ -209,11 +209,15 @@ function FormularioFuente({ proyectoId, fuente, onTerminar }: { proyectoId: stri
         {selector("estado", "Estado", ESTADOS_FUENTE)}
         {selector("moneda", "Moneda", MONEDAS)}
         <Campo id="monto" etiqueta="Monto" error={errors.monto?.message} obligatorio>
-          <input id="monto" type="number" min={0} step="0.01" className={claseEntrada} {...register("monto")} />
+          <Controller control={control} name="monto" render={({ field }) => (
+            <EntradaCantidad id="monto" valor={field.value} onCambio={field.onChange} enPalabras invalido={!!errors.monto} />
+          )} />
         </Campo>
         {moneda !== "COP" && (
           <Campo id="tasaCambio" etiqueta={`Tasa (COP por 1 ${moneda})`} error={errors.tasaCambio?.message} obligatorio>
-            <input id="tasaCambio" type="number" min={0} step="0.0001" className={claseEntrada} {...register("tasaCambio")} />
+            <Controller control={control} name="tasaCambio" render={({ field }) => (
+              <EntradaCantidad id="tasaCambio" valor={field.value} onCambio={field.onChange} decimales={4} invalido={!!errors.tasaCambio} />
+            )} />
           </Campo>
         )}
         <div className="flex flex-col justify-end text-sm text-on-surface">

@@ -43,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<ProyectosQueries>();
         services.AddScoped<ProyectosService>();
         services.AddScoped<BorradorProyectosService>();
+        services.AddScoped<FormulacionGuiadaService>();
         services.AddScoped<DocumentosService>();
         services.AddScoped<RestablecimientoContrasenaService>();
         services.AddScoped<ConsentimientosService>();

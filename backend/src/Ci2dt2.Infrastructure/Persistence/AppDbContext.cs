@@ -110,6 +110,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<BorradorProyecto> BorradoresProyecto => Set<BorradorProyecto>();
     public DbSet<BorradorProyectoSeccion> BorradorProyectoSecciones => Set<BorradorProyectoSeccion>();
     public DbSet<BorradorProyectoMensaje> BorradorProyectoMensajes => Set<BorradorProyectoMensaje>();
+    public DbSet<PlantillaFormulacion> PlantillasFormulacion => Set<PlantillaFormulacion>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

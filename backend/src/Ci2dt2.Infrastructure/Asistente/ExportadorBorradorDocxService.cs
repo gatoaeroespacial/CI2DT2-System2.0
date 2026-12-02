@@ -28,13 +28,13 @@ public sealed partial class ExportadorBorradorDocxService(
             .FirstOrDefaultAsync(b => b.Id == borradorId && b.Activo, ct);
 
         if (borrador is null)
-            throw new KeyNotFoundException($"No se encontró el borrador #{borradorId}.");
+            throw new NoEncontradoException("La formulación no existe.");
 
         if (borrador.UsuarioId != usuario.Id &&
             !usuario.Roles.Contains(Roles.Administrador) &&
             !usuario.Roles.Contains(Roles.Director))
         {
-            throw new UnauthorizedAccessException("No tiene permisos para exportar este borrador.");
+            throw new NoEncontradoException("La formulación no existe.");
         }
 
         using var memoryStream = new MemoryStream();
@@ -98,21 +98,15 @@ public sealed partial class ExportadorBorradorDocxService(
             foreach (var seccion in seccionesOrdenadas)
             {
                 // Título de la Sección
+                // Numeración de la plantilla cuando existe; las subsecciones van con un título más pequeño.
+                var numero = string.IsNullOrWhiteSpace(seccion.Numero) ? null : seccion.Numero;
                 body.AppendChild(CrearParrafo(
-                    $"{seccion.Orden}. {seccion.TituloSeccion}",
+                    numero is null ? seccion.TituloSeccion : $"{numero}. {seccion.TituloSeccion}",
                     negrita: true,
-                    tamanoFuente: 24,
+                    tamanoFuente: seccion.Nivel > 1 ? 22 : 26,
                     colorHex: "065F46",
-                    espacioAntes: 300,
-                    espacioDespues: 100));
-
-                var estadoTexto = $"[Estado: {seccion.Estado}]";
-                body.AppendChild(CrearParrafo(
-                    estadoTexto,
-                    cursiva: true,
-                    tamanoFuente: 16,
-                    colorHex: "64748B",
-                    espacioDespues: 150));
+                    espacioAntes: seccion.Nivel > 1 ? 200 : 320,
+                    espacioDespues: 120));
 
                 if (string.IsNullOrWhiteSpace(seccion.Contenido))
                 {

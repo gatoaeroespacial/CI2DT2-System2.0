@@ -42,6 +42,7 @@ public interface IApplicationDbContext
     DbSet<BorradorProyecto> BorradoresProyecto { get; }
     DbSet<BorradorProyectoSeccion> BorradorProyectoSecciones { get; }
     DbSet<BorradorProyectoMensaje> BorradorProyectoMensajes { get; }
+    DbSet<PlantillaFormulacion> PlantillasFormulacion { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

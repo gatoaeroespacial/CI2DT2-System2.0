@@ -4,10 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { ConfirmacionAccion } from "@/components/confirmacion-accion";
-import { ErrorFormulario } from "@/components/controles";
+import { EntradaCantidad, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, claseEntrada } from "@/components/ui";
 import { api, json } from "@/lib/api";
-import { hoyIso } from "@/lib/formato";
+import { enCop } from "@/lib/esquemas";
+import { formatoCop, formatoMonto, hoyIso } from "@/lib/formato";
 import type { Flujo, Permisos, ProyectoDetalle } from "./tipos";
 
 const MINIMO_OBSERVACIONES = 20;
@@ -126,10 +127,17 @@ export function PanelFlujo({ proyecto, flujo, permisos }: { proyecto: ProyectoDe
           <p className="text-xs text-on-surface-variant">
             Para aprobar, adjunte antes en Documentos el &quot;Acto administrativo de aprobación&quot; en PDF.
           </p>
-          <Campo id="presupuesto-aprobado" etiqueta={`Presupuesto aprobado (${proyecto.moneda ?? "COP"}), si difiere del solicitado`}>
-            <input id="presupuesto-aprobado" type="number" min={0} className={claseEntrada} value={presupuesto}
-              onChange={(e) => setPresupuesto(e.target.value)} />
+          <Campo id="presupuesto-aprobado" etiqueta={`Presupuesto aprobado (${proyecto.moneda ?? "COP"}), si difiere del solicitado`}
+            ayuda={`Solicitado: ${formatoMonto(proyecto.presupuestoTotal, proyecto.moneda ?? "COP")}${
+              proyecto.moneda && proyecto.moneda !== "COP" ? ` (${formatoCop(proyecto.presupuestoTotalCop)})` : ""}. Déjelo vacío para aprobar ese valor.`}>
+            <EntradaCantidad id="presupuesto-aprobado" valor={presupuesto} onCambio={setPresupuesto} enPalabras />
           </Campo>
+          {presupuesto !== "" && (
+            <p className="rounded-lg bg-surface-container-low px-3 py-2 text-sm text-on-surface">
+              Se aprobará por <strong>{formatoCop(enCop(Number(presupuesto), proyecto.moneda ?? "COP", proyecto.tasaCambio))}</strong>
+              {proyecto.moneda && proyecto.moneda !== "COP" && ` (${formatoMonto(Number(presupuesto), proyecto.moneda)} a la tasa del proyecto)`}
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Boton disabled={enviando} onClick={() => ejecutar(() => api(`/proyectos/${proyecto.id}/aprobacion`, json("POST", {
               aprobado: true, presupuestoAprobado: presupuesto === "" ? null : Number(presupuesto),

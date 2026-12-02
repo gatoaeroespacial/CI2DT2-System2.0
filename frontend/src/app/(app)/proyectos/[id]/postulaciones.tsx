@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ConfirmacionAccion } from "@/components/confirmacion-accion";
-import { ErrorFormulario } from "@/components/controles";
+import { EntradaCantidad, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio, Tabla, type Columna } from "@/components/ui";
 import { api, json } from "@/lib/api";
 import type { Pagina } from "@/lib/consultas";
@@ -240,7 +240,8 @@ function FormularioPostulacion({ proyectoId, postulacion, onTerminar }: { proyec
           </select>
         </Campo>
         <Campo id="montoSolicitado" etiqueta={seleccionada?.montoMaximo ? `Monto solicitado (máx. ${formatoMonto(seleccionada.montoMaximo, seleccionada.moneda)})` : "Monto solicitado"}>
-          <input id="montoSolicitado" type="number" min={0} className={claseEntrada} value={datos.montoSolicitado} onChange={cambiar("montoSolicitado")} />
+          <EntradaCantidad id="montoSolicitado" valor={datos.montoSolicitado} enPalabras
+            onCambio={(v) => setDatos((d) => ({ ...d, montoSolicitado: v }))} />
         </Campo>
         <Campo id="moneda-postulacion" etiqueta="Moneda">
           <select id="moneda-postulacion" className={claseEntrada} value={datos.moneda} onChange={cambiar("moneda")}>
@@ -249,7 +250,8 @@ function FormularioPostulacion({ proyectoId, postulacion, onTerminar }: { proyec
         </Campo>
         {datos.moneda !== "COP" ? (
           <Campo id="tasaCambioEstimada" etiqueta={`Tasa estimada (COP por 1 ${datos.moneda})`} obligatorio>
-            <input id="tasaCambioEstimada" type="number" min={0} className={claseEntrada} value={datos.tasaCambioEstimada} onChange={cambiar("tasaCambioEstimada")} />
+            <EntradaCantidad id="tasaCambioEstimada" valor={datos.tasaCambioEstimada} decimales={4}
+              onCambio={(v) => setDatos((d) => ({ ...d, tasaCambioEstimada: v }))} />
           </Campo>
         ) : <div />}
         <Campo id="fechaPresentacion" etiqueta="Fecha de presentación (radicada)">

@@ -65,7 +65,7 @@ public sealed class UsuariosEndpoints : IEndpointModule
             .WithTags("Usuarios")
             .WithSummary("Busca usuarios activos por nombre, correo o documento (máximo 10)")
             .RequireAuthorization(p => p.RequireRole(Roles.Administrador, Roles.Director, Roles.Coordinador, Roles.Investigador))
-            .Produces<IReadOnlyList<UsuarioOpcion>>();
+            .Produces<IReadOnlyList<UsuarioBusqueda>>();
     }
 
     private static async Task<IResult> Listar(

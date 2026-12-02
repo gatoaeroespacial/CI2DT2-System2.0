@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Autocompletar, buscarAliados, ErrorFormulario } from "@/components/controles";
+import { Autocompletar, buscarAliados, EntradaCantidad, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, claseEntrada } from "@/components/ui";
 import { useCatalogos } from "@/lib/consultas";
 import { MONEDAS } from "@/lib/esquemas";
@@ -143,7 +143,8 @@ export function FormularioConvocatoria({
             <input id="fechaCierre" type="date" className={claseEntrada} value={datos.fechaCierre} onChange={cambiar("fechaCierre")} />
           </Campo>
           <Campo id="montoMaximo" etiqueta="Monto máximo">
-            <input id="montoMaximo" type="number" min={0} className={claseEntrada} value={datos.montoMaximo} onChange={cambiar("montoMaximo")} />
+            <EntradaCantidad id="montoMaximo" valor={datos.montoMaximo} enPalabras
+              onCambio={(v) => setDatos((d) => ({ ...d, montoMaximo: v }))} />
           </Campo>
           <Campo id="moneda" etiqueta="Moneda">
             <select id="moneda" className={claseEntrada} value={datos.moneda} onChange={cambiar("moneda")}>

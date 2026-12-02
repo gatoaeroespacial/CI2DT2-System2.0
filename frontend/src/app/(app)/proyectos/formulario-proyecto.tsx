@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useForm, useWatch } from "react-hook-form";
-import { ErrorFormulario } from "@/components/controles";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { EntradaCantidad, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, claseEntrada } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth-store";
@@ -147,11 +147,15 @@ export function FormularioProyecto({
           </select>
         </Campo>
         <Campo id="presupuestoTotal" etiqueta="Presupuesto total" error={errors.presupuestoTotal?.message}>
-          <input id="presupuestoTotal" type="number" min={0} step="0.01" className={claseEntrada} {...register("presupuestoTotal")} />
+          <Controller control={control} name="presupuestoTotal" render={({ field }) => (
+            <EntradaCantidad id="presupuestoTotal" valor={field.value} onCambio={field.onChange} enPalabras invalido={!!errors.presupuestoTotal} />
+          )} />
         </Campo>
         {moneda !== "" && moneda !== "COP" && (
           <Campo id="tasaCambio" etiqueta={`Tasa de cambio (COP por 1 ${moneda})`} error={errors.tasaCambio?.message} obligatorio>
-            <input id="tasaCambio" type="number" min={0} step="0.0001" className={claseEntrada} aria-invalid={!!errors.tasaCambio} {...register("tasaCambio")} />
+            <Controller control={control} name="tasaCambio" render={({ field }) => (
+              <EntradaCantidad id="tasaCambio" valor={field.value} onCambio={field.onChange} decimales={4} invalido={!!errors.tasaCambio} />
+            )} />
           </Campo>
         )}
         <div className="flex flex-col justify-end rounded-lg bg-surface-container-low px-3 py-2 text-sm text-on-surface-variant">

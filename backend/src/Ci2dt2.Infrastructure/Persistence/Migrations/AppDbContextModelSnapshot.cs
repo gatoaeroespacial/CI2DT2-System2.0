@@ -349,6 +349,9 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ActualizadoEn")
                         .HasColumnType("datetime2");
 
+                    b.Property<int?>("ConvocatoriaId")
+                        .HasColumnType("int");
+
                     b.Property<string>("ConvocatoriaMetadataJson")
                         .HasColumnType("nvarchar(max)");
 
@@ -364,6 +367,12 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                     b.Property<int?>("CreadoPorId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("CronogramaAplicadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CronogramaPropuestoJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<int?>("DocumentoTdrId")
                         .HasColumnType("int");
 
@@ -372,12 +381,25 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("IdeaCentral")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
                     b.Property<string>("LineaInvestigacion")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<int?>("PlantillaFormulacionId")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ProgramaId")
                         .HasColumnType("int");
+
+                    b.Property<int?>("ProyectoId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TextoTdr")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("TituloTentativo")
                         .IsRequired()
@@ -389,11 +411,17 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ConvocatoriaId");
+
                     b.HasIndex("CreadoPorId");
 
                     b.HasIndex("DocumentoTdrId");
 
+                    b.HasIndex("PlantillaFormulacionId");
+
                     b.HasIndex("ProgramaId");
+
+                    b.HasIndex("ProyectoId");
 
                     b.HasIndex("UsuarioId");
 
@@ -485,6 +513,16 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("Guia")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Nivel")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Numero")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<string>("ObservacionesIA")
                         .HasColumnType("nvarchar(max)");
 
@@ -493,8 +531,8 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
 
                     b.Property<string>("TituloSeccion")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
 
                     b.HasKey("Id");
 
@@ -2131,6 +2169,59 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProgramaId");
 
                     b.ToTable("ObjetivosEspecificos", (string)null);
+                });
+
+            modelBuilder.Entity("Ci2dt2.Domain.Entities.PlantillaFormulacion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Activo")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("ActualizadoEn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ConvocatoriaId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreadoEn")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<int?>("CreadoPorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Descripcion")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Nombre")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("NombreArchivo")
+                        .HasMaxLength(250)
+                        .HasColumnType("nvarchar(250)");
+
+                    b.Property<string>("SeccionesJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConvocatoriaId");
+
+                    b.HasIndex("CreadoPorId");
+
+                    b.ToTable("PlantillasFormulacion", (string)null);
                 });
 
             modelBuilder.Entity("Ci2dt2.Domain.Entities.PoliticaTratamientoDatos", b =>
@@ -3910,6 +4001,13 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                             Activo = true,
                             CreadoEn = new DateTime(2026, 10, 7, 0, 0, 0, 0, DateTimeKind.Utc),
                             Nombre = "Otro"
+                        },
+                        new
+                        {
+                            Id = 16,
+                            Activo = true,
+                            CreadoEn = new DateTime(2026, 10, 7, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nombre = "Cronograma base"
                         });
                 });
 
@@ -4824,6 +4922,11 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ci2dt2.Domain.Entities.BorradorProyecto", b =>
                 {
+                    b.HasOne("Ci2dt2.Domain.Entities.Convocatoria", "Convocatoria")
+                        .WithMany()
+                        .HasForeignKey("ConvocatoriaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Ci2dt2.Domain.Entities.Usuario", null)
                         .WithMany()
                         .HasForeignKey("CreadoPorId")
@@ -4834,9 +4937,19 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                         .HasForeignKey("DocumentoTdrId")
                         .OnDelete(DeleteBehavior.NoAction);
 
+                    b.HasOne("Ci2dt2.Domain.Entities.PlantillaFormulacion", "PlantillaFormulacion")
+                        .WithMany()
+                        .HasForeignKey("PlantillaFormulacionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("Ci2dt2.Domain.Entities.Programa", "Programa")
                         .WithMany()
                         .HasForeignKey("ProgramaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Ci2dt2.Domain.Entities.Proyecto", "Proyecto")
+                        .WithMany()
+                        .HasForeignKey("ProyectoId")
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("Ci2dt2.Domain.Entities.Usuario", "Usuario")
@@ -4845,9 +4958,15 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.Navigation("Convocatoria");
+
                     b.Navigation("DocumentoTdr");
 
+                    b.Navigation("PlantillaFormulacion");
+
                     b.Navigation("Programa");
+
+                    b.Navigation("Proyecto");
 
                     b.Navigation("Usuario");
                 });
@@ -5409,6 +5528,21 @@ namespace Ci2dt2.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Programa");
+                });
+
+            modelBuilder.Entity("Ci2dt2.Domain.Entities.PlantillaFormulacion", b =>
+                {
+                    b.HasOne("Ci2dt2.Domain.Entities.Convocatoria", "Convocatoria")
+                        .WithMany()
+                        .HasForeignKey("ConvocatoriaId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("Ci2dt2.Domain.Entities.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("CreadoPorId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Convocatoria");
                 });
 
             modelBuilder.Entity("Ci2dt2.Domain.Entities.PoliticaTratamientoDatos", b =>

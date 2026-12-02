@@ -67,7 +67,7 @@ public class CicloVidaProyectoTests(ApiFactory api)
             new { fechaInicio = Hoy.ToString("yyyy-MM-dd") })).StatusCode);
         Assert.Equal("En ejecución", await EstadoAsync(e.CliDirector, id));
 
-        // 7. IP registra el avance final; el Coordinador lo valida y el proyecto queda al 100 %.
+        // 7. IP registra el avance final del hito; el Coordinador lo valida.
         var registro = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances",
             new { titulo = "Resultados finales", porcentajeAvance = 100m, hitoId = hito });
         Assert.Equal(HttpStatusCode.Created, registro.StatusCode);
@@ -81,11 +81,12 @@ public class CicloVidaProyectoTests(ApiFactory api)
 
         Assert.Equal(HttpStatusCode.NoContent,
             (await e.CliCoordinador.PostAsJsonAsync($"/api/v1/avances/{avance}/validaciones", new { resultado = "Validado" })).StatusCode);
-        Assert.Equal(100m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
+        Assert.Equal(0m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
 
-        // 8. IP completa el hito con el avance como evidencia.
+        // 8. IP completa el hito con el avance como evidencia: el proyecto queda al 100 % (1 de 1 hitos).
         Assert.Equal(HttpStatusCode.NoContent,
             (await e.CliIp.PostAsJsonAsync($"/api/v1/hitos/{hito}/completar", new { avanceId = avance })).StatusCode);
+        Assert.Equal(100m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
 
         // 9. Director finaliza: el IP no puede y sin observaciones no se permite.
         Assert.Equal(HttpStatusCode.Forbidden, (await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/finalizacion",

@@ -4,7 +4,7 @@ using Dapper;
 namespace Ci2dt2.Application.Usuarios;
 
 /// <summary>Consultas de usuarios con Dapper.</summary>
-public sealed class UsuariosQueries(IDbConnectionFactory conexiones)
+public sealed class UsuariosQueries(IDbConnectionFactory conexiones, TimeProvider reloj)
 {
     public const int TamanoPagina = 20;
 
@@ -82,12 +82,18 @@ public sealed class UsuariosQueries(IDbConnectionFactory conexiones)
     /// Búsqueda de usuarios activos con acceso para vincularlos a programas o proyectos
     /// (HU-06 y HU-09: "el integrante debe existir como usuario").
     /// </summary>
-    public async Task<IReadOnlyList<UsuarioOpcion>> BuscarAsync(string? texto, CancellationToken ct = default)
+    public async Task<IReadOnlyList<UsuarioBusqueda>> BuscarAsync(string? texto, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(texto) || texto.Trim().Length < 2)
             return [];
+        // Programas vigentes del usuario (fecha de Colombia), para verificar que corresponda al programa al asignarlo.
         const string sql = """
-            SELECT TOP 10 u.Id, u.Nombres + ' ' + u.Apellidos AS Nombre, u.Email
+            SELECT TOP 10 u.Id, u.Nombres + ' ' + u.Apellidos AS Nombre, u.Email,
+                   (SELECT STRING_AGG(p.Nombre, ', ') WITHIN GROUP (ORDER BY p.Nombre)
+                    FROM ProgramaIntegrantes pi
+                    JOIN Programas p ON p.Id = pi.ProgramaId AND p.Activo = 1
+                    WHERE pi.UsuarioId = u.Id AND pi.Activo = 1
+                      AND (pi.FechaInicio IS NULL OR pi.FechaInicio <= @hoy) AND (pi.FechaFin IS NULL OR pi.FechaFin > @hoy)) AS Programas
             FROM Usuarios u
             WHERE u.Activo = 1 AND u.TieneAcceso = 1
               AND ((u.Nombres + ' ' + u.Apellidos) LIKE @filtro ESCAPE '\' OR u.Email LIKE @filtro ESCAPE '\'
@@ -95,8 +101,9 @@ public sealed class UsuariosQueries(IDbConnectionFactory conexiones)
             ORDER BY u.Apellidos, u.Nombres
             """;
         using var conexion = conexiones.Crear();
-        return (await conexion.QueryAsync<UsuarioOpcion>(new CommandDefinition(sql,
-            new { filtro = $"%{EscaparLike(texto.Trim())}%" }, cancellationToken: ct))).ToList();
+        var hoy = FechaLocal.Hoy(reloj).ToDateTime(TimeOnly.MinValue);
+        return (await conexion.QueryAsync<UsuarioBusqueda>(new CommandDefinition(sql,
+            new { filtro = $"%{EscaparLike(texto.Trim())}%", hoy }, cancellationToken: ct))).ToList();
     }
 
     private static string EscaparLike(string valor) =>

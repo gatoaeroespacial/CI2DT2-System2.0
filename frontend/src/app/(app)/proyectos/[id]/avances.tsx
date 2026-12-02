@@ -27,7 +27,7 @@ type Avance = {
   validaciones: { id: number; validador: string; rolValidador: string; resultado: string | null; observaciones: string | null; fecha: string }[];
 };
 
-type HitoOpcion = { id: number; titulo: string; estado: string };
+type HitoOpcion = { id: number; titulo: string; estado: string; porcentajeAvance: number };
 
 const coloresValidacion: Record<string, string> = {
   Pendiente: "bg-warning-container text-on-warning-container",
@@ -207,7 +207,8 @@ function FormularioAvance({ proyectoId, avance, onTerminar }: { proyectoId: numb
     setError(undefined);
     const porcentaje = Number(datos.porcentajeAvance);
     if (!datos.titulo.trim()) return setError("El título es obligatorio.");
-    if (datos.porcentajeAvance === "" || !(porcentaje >= 0 && porcentaje <= 100)) return setError("El porcentaje acumulado debe estar entre 0 y 100.");
+    if (datos.hitoId === "") return setError("Seleccione el hito del cronograma al que corresponde el avance.");
+    if (datos.porcentajeAvance === "" || !(porcentaje >= 0 && porcentaje <= 100)) return setError("El avance del hito debe estar entre 0 y 100.");
 
     // CA-4: los adjuntos se validan antes de subirlos.
     const archivos = Array.from(entrada.current?.files ?? []);
@@ -223,7 +224,7 @@ function FormularioAvance({ proyectoId, avance, onTerminar }: { proyectoId: numb
         titulo: datos.titulo.trim(),
         descripcion: datos.descripcion.trim() || null,
         porcentajeAvance: porcentaje,
-        hitoId: datos.hitoId === "" ? null : Number(datos.hitoId),
+        hitoId: Number(datos.hitoId),
         idCliente: avance ? null : idCliente,
       };
       let id = avance?.id;
@@ -251,14 +252,17 @@ function FormularioAvance({ proyectoId, avance, onTerminar }: { proyectoId: numb
         <Campo id="titulo-avance" etiqueta="Título" obligatorio>
           <input id="titulo-avance" className={claseEntrada} value={datos.titulo} onChange={cambiar("titulo")} />
         </Campo>
-        <Campo id="porcentaje-avance" etiqueta="Porcentaje acumulado (0 a 100)" obligatorio>
-          <input id="porcentaje-avance" type="number" min={0} max={100} className={claseEntrada} value={datos.porcentajeAvance} onChange={cambiar("porcentajeAvance")} />
-        </Campo>
-        <Campo id="hito-avance" etiqueta="Hito relacionado (opcional)">
+        <Campo id="hito-avance" etiqueta="Hito del cronograma" obligatorio>
           <select id="hito-avance" className={claseEntrada} value={datos.hitoId} onChange={cambiar("hitoId")}>
-            <option value="">Ninguno</option>
-            {hitos.data?.map((h) => <option key={h.id} value={h.id}>{h.titulo} ({h.estado})</option>)}
+            <option value="">Seleccione…</option>
+            {hitos.data?.filter((h) => h.estado !== "Completado" || String(h.id) === datos.hitoId).map((h) => (
+              <option key={h.id} value={h.id}>{h.titulo} (va en {h.porcentajeAvance} %)</option>
+            ))}
           </select>
+        </Campo>
+        <Campo id="porcentaje-avance" etiqueta="Avance del hito (0 a 100 %)" obligatorio
+          ayuda="Con 100 % y la validación del Coordinador o el Director, el hito se puede completar.">
+          <input id="porcentaje-avance" type="number" min={0} max={100} className={claseEntrada} value={datos.porcentajeAvance} onChange={cambiar("porcentajeAvance")} />
         </Campo>
       </div>
       <Campo id="descripcion-avance" etiqueta="Descripción">

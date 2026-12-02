@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
-import { ErrorFormulario } from "@/components/controles";
+import { BarraAvance, ErrorFormulario } from "@/components/controles";
 import { Boton, Campo, Cargando, claseEntrada, EstadoError, EstadoVacio } from "@/components/ui";
 import { api, json } from "@/lib/api";
 import { useAuth } from "@/lib/auth-store";
@@ -23,11 +23,15 @@ type Hito = {
   estado: string;
   fechaCompletado: string | null;
   avancesVinculados: number;
+  /** Progreso del hito: el avance validado más alto (100 si está completado). */
+  porcentajeAvance: number;
+  /** Tiene un avance al 100 % validado por el Coordinador o el Director. */
+  listoParaCompletar: boolean;
   reprogramaciones: { fecha: string; usuario: string | null; fechaAnterior: string | null; fechaNueva: string | null; justificacion: string | null }[];
 };
 
 type Integrante = { usuarioId: number; nombre: string; rolEnProyecto: string; vigente: boolean };
-type AvanceOpcion = { id: number; titulo: string; porcentajeAvance: number | null };
+type AvanceOpcion = { id: number; titulo: string; hitoId: number | null; porcentajeAvance: number | null; estadoValidacion: string | null };
 
 const coloresEstado: Record<string, string> = {
   Pendiente: "bg-outline",
@@ -48,6 +52,22 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
     await queryClient.invalidateQueries({ queryKey: ["proyecto", String(proyecto.id)] });
   };
 
+  const cronogramaBase = useQuery({
+    queryKey: ["cronograma-base", proyecto.id],
+    queryFn: () => api<{ disponible: boolean; aplicado: boolean; borradorId: number | null; cronograma: { fases: { hitos: unknown[] }[] } | null }>(
+      `/proyectos/${proyecto.id}/cronograma-base`),
+  });
+  const aplicarBase = useMutation({
+    mutationFn: () => api<{ hitosCreados: number; advertencias: string[] }>(`/proyectos/${proyecto.id}/cronograma-base/aplicar`, { method: "POST" }),
+    onSuccess: async (r) => {
+      toast.success(`Se crearon ${r.hitosCreados} hitos desde el cronograma base`);
+      r.advertencias.forEach((a) => toast.warning(a));
+      await queryClient.invalidateQueries({ queryKey: ["cronograma-base", proyecto.id] });
+      await refrescar();
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   const iniciar = useMutation({
     mutationFn: (h: Hito) => api(`/hitos/${h.id}/iniciar`, { method: "POST" }),
     onSuccess: async () => {
@@ -64,10 +84,31 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
 
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-outline-variant bg-surface-container-lowest p-6">
+      {cronogramaBase.data?.disponible && !cronogramaBase.data.aplicado && (
+        <div className="flex flex-col gap-2 rounded-lg border border-primary/30 bg-primary-fixed/20 p-4 text-sm text-on-surface sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            La propuesta tiene un <strong>cronograma base</strong> preparado con el asistente de IA
+            ({cronogramaBase.data.cronograma?.fases.reduce((n, f) => n + f.hitos.length, 0) ?? 0} hitos).{" "}
+            {sinCronograma
+              ? "Cuando el Director registre la aprobación, sus hitos se podrán crear aquí automáticamente."
+              : "Puedes crear sus hitos en el cronograma oficial, con fechas desde el inicio del proyecto, y luego ajustarlos."}
+          </p>
+          {!sinCronograma && puedeGestionar && (
+            <Boton className="shrink-0" disabled={aplicarBase.isPending} onClick={() => aplicarBase.mutate()}>
+              {aplicarBase.isPending ? "Creando hitos…" : "Crear hitos desde el cronograma base"}
+            </Boton>
+          )}
+        </div>
+      )}
       {hitos.data.length === 0 ? (
         <EstadoVacio titulo="El proyecto no tiene hitos registrados"
           descripcion={sinCronograma ? "El cronograma se crea cuando el Director registra la aprobación del proyecto." : undefined} />
       ) : (
+        <>
+        <p className="text-sm text-on-surface">
+          <strong>{hitos.data.filter((h) => h.estado === "Completado").length} de {hitos.data.length}</strong> hitos completados.
+          El avance del proyecto se calcula con los hitos completados; el de cada hito, con sus avances validados.
+        </p>
         <ol className="relative flex flex-col gap-4 border-l-2 border-outline-variant pl-6" aria-label="Línea de tiempo de hitos">
           {hitos.data.map((h) => {
             const esResponsable = h.responsableId === usuarioId;
@@ -85,6 +126,9 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
                       {h.avancesVinculados > 0 ? ` · ${h.avancesVinculados} avance(s) de evidencia` : ""}
                       {` · Alerta ${h.alertarDias ?? 7} días antes`}
                     </p>
+                    <div className="mt-1.5 max-w-xs">
+                      <BarraAvance valor={h.porcentajeAvance} />
+                    </div>
                     {h.reprogramaciones.length > 0 && (
                       <details className="mt-1 text-xs text-on-surface">
                         <summary className="cursor-pointer text-on-surface-variant">Reprogramado {h.reprogramaciones.length} vez(es)</summary>
@@ -106,9 +150,13 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
                       {h.estado === "Pendiente" && (esResponsable || puedeGestionar) && (
                         <button type="button" className="inline-flex min-h-11 items-center rounded-lg px-2 font-semibold text-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={() => iniciar.mutate(h)}>Marcar en curso</button>
                       )}
-                      {(esResponsable || puedeGestionar) && (
+                      {(esResponsable || puedeGestionar) && (h.listoParaCompletar ? (
                         <button type="button" className="text-primary hover:underline" onClick={() => setCompletando(h)}>Completar</button>
-                      )}
+                      ) : (
+                        <span className="inline-flex items-center text-xs text-on-surface-variant">
+                          Para completarlo necesita un avance al 100 % validado
+                        </span>
+                      ))}
                       {puedeGestionar && (
                         <button type="button" className="text-on-surface hover:underline" onClick={() => setEdicion(h)}>Editar / reprogramar</button>
                       )}
@@ -122,6 +170,7 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
             );
           })}
         </ol>
+        </>
       )}
       {puedeGestionar && (edicion === null
         ? <div><Boton onClick={() => setEdicion("nuevo")}>Agregar hito</Boton></div>
@@ -134,6 +183,8 @@ export function Hitos({ proyecto, puedeGestionar }: { proyecto: ProyectoDetalle;
 function Completar({ proyectoId, hito, onTerminar }: { proyectoId: number; hito: Hito; onTerminar: () => void }) {
   const [avanceId, setAvanceId] = useState("");
   const avances = useQuery({ queryKey: ["avances", proyectoId], queryFn: () => api<AvanceOpcion[]>(`/proyectos/${proyectoId}/avances`) });
+  // Solo sirven de evidencia los avances de este hito al 100 % y validados.
+  const evidencias = (avances.data ?? []).filter((a) => a.hitoId === hito.id && (a.porcentajeAvance ?? 0) >= 100 && a.estadoValidacion === "Validado");
   const completar = useMutation({
     mutationFn: () => api(`/hitos/${hito.id}/completar`, json("POST", { avanceId: avanceId === "" ? null : Number(avanceId) })),
     onSuccess: () => {
@@ -144,10 +195,10 @@ function Completar({ proyectoId, hito, onTerminar }: { proyectoId: number; hito:
   });
   return (
     <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md bg-surface-container-low p-3">
-      <Campo id={`evidencia-${hito.id}`} etiqueta="Avance de evidencia (opcional)">
+      <Campo id={`evidencia-${hito.id}`} etiqueta="Avance de evidencia (100 % y validado)">
         <select id={`evidencia-${hito.id}`} className={claseEntrada} value={avanceId} onChange={(e) => setAvanceId(e.target.value)}>
-          <option value="">Sin avance vinculado</option>
-          {avances.data?.map((a) => <option key={a.id} value={a.id}>{a.titulo} ({a.porcentajeAvance ?? 0} %)</option>)}
+          <option value="">El más reciente</option>
+          {evidencias.map((a) => <option key={a.id} value={a.id}>{a.titulo} ({a.porcentajeAvance ?? 0} %)</option>)}
         </select>
       </Campo>
       <Boton disabled={completar.isPending} onClick={() => completar.mutate()}>Confirmar</Boton>

@@ -82,3 +82,6 @@ public sealed class UsuarioListadoItem
 public sealed record FiltroUsuarios(string? Busqueda, string? Rol, bool? TieneAcceso, int Pagina = 1);
 
 public sealed record UsuarioOpcion(int Id, string Nombre, string Email);
+
+/// <summary>Resultado del buscador de usuarios: incluye los programas vigentes para verificar la compatibilidad al asignarlo.</summary>
+public sealed record UsuarioBusqueda(int Id, string Nombre, string Email, string? Programas);

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Ci2dt2.IntegrationTests;
 
 public sealed record AvanceGuardadoDto(int Id, bool Existente);
+public sealed record HitoProgresoDto(int Id, decimal PorcentajeAvance, bool ListoParaCompletar);
 public sealed record AvancePendienteDto(int Id, int ProyectoId, string RolValidador);
 public sealed record BandejaAvancesDto(int Total, AvancePendienteDto[] Items);
 public sealed record AlertaDto(int HitoId, string Estado, int ProyectoId);
@@ -86,14 +87,20 @@ public class Sprint4Tests(ApiFactory api)
         var id = await e.PropuestaCompletaAsync();
 
         // Solo en proyectos en ejecución.
-        var noEjecucion = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 1", porcentajeAvance = 10m });
+        var noEjecucion = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 1", porcentajeAvance = 10m, hitoId = 1 });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, noEjecucion.StatusCode);
-        await api.ConCronogramaAsync(id, 6);
+        var cronograma = await api.ConCronogramaAsync(id, 6);
+        var hito = await api.HitoAsync(cronograma, e.Ip.Id, DateOnly.FromDateTime(DateTime.Today.AddDays(60)));
+        await api.HitoAsync(cronograma, e.Ip.Id, DateOnly.FromDateTime(DateTime.Today.AddDays(60)));
+
+        // Todo avance pertenece a un hito del cronograma.
+        Assert.Equal(HttpStatusCode.BadRequest,
+            (await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Sin hito", porcentajeAvance = 10m })).StatusCode);
 
         // CA-1 y CA-3: queda Pendiente, se notifica y el mismo IdCliente no duplica.
         var idCliente = Guid.NewGuid();
-        var primero = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 1", porcentajeAvance = 20m, idCliente });
-        var segundo = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 1", porcentajeAvance = 20m, idCliente });
+        var primero = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 1", porcentajeAvance = 20m, hitoId = hito, idCliente });
+        var segundo = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 1", porcentajeAvance = 20m, hitoId = hito, idCliente });
         Assert.Equal(HttpStatusCode.Created, primero.StatusCode);
         var avance = (await primero.Content.ReadFromJsonAsync<AvanceGuardadoDto>())!;
         Assert.Equal(avance.Id, (await segundo.Content.ReadFromJsonAsync<AvanceGuardadoDto>())!.Id);
@@ -113,17 +120,20 @@ public class Sprint4Tests(ApiFactory api)
             new { resultado = "Rechazado", observaciones = "Falta la evidencia del laboratorio" })).StatusCode);
         Assert.True(await api.TieneNotificacionAsync(e.Ip.Id, "AvanceRechazado", id));
         Assert.Equal(HttpStatusCode.NoContent,
-            (await e.CliIp.PutAsJsonAsync($"/api/v1/avances/{avance.Id}", new { titulo = "Avance 1 corregido", porcentajeAvance = 25m })).StatusCode);
+            (await e.CliIp.PutAsJsonAsync($"/api/v1/avances/{avance.Id}", new { titulo = "Avance 1 corregido", porcentajeAvance = 25m, hitoId = hito })).StatusCode);
         Assert.Equal("Pendiente", await api.EnBaseDatosAsync(db => db.Avances.Where(a => a.Id == avance.Id).Select(a => a.EstadoValidacion).SingleAsync()));
 
-        // CA-2: la validación del Coordinador actualiza el porcentaje del proyecto.
+        // CA-2: la validación del Coordinador actualiza el progreso del hito; el proyecto se mide por hitos completados.
         Assert.Equal(HttpStatusCode.NoContent,
             (await e.CliCoordinador.PostAsJsonAsync($"/api/v1/avances/{avance.Id}/validaciones", new { resultado = "Validado" })).StatusCode);
-        Assert.Equal(25m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
+        var hitos = await e.CliIp.GetFromJsonAsync<HitoProgresoDto[]>($"/api/v1/proyectos/{id}/hitos");
+        Assert.Equal(25m, hitos!.Single(h => h.Id == hito).PorcentajeAvance);
+        Assert.False(hitos!.Single(h => h.Id == hito).ListoParaCompletar);
+        Assert.Equal(0m, (await e.CliIp.FichaAsync(id)).Proyecto.PorcentajeAvance);
         Assert.Equal(2, await api.EnBaseDatosAsync(db => db.AvanceValidaciones.CountAsync(v => v.AvanceId == avance.Id)));
 
         // HU-19 CA-2: no puede ser menor que el último validado.
-        var menor = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 2", porcentajeAvance = 10m });
+        var menor = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance 2", porcentajeAvance = 10m, hitoId = hito });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, menor.StatusCode);
     }
 
@@ -132,8 +142,9 @@ public class Sprint4Tests(ApiFactory api)
     {
         var e = await api.EscenarioAsync();
         var id = await e.PropuestaCompletaAsync();
-        await api.ConCronogramaAsync(id, 6);
-        var creado = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance con evidencia", porcentajeAvance = 5m });
+        var cronograma = await api.ConCronogramaAsync(id, 6);
+        var hito = await api.HitoAsync(cronograma, e.Ip.Id, DateOnly.FromDateTime(DateTime.Today.AddDays(60)));
+        var creado = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance con evidencia", porcentajeAvance = 5m, hitoId = hito });
         var avanceId = (await creado.Content.ReadFromJsonAsync<AvanceGuardadoDto>())!.Id;
 
         var invalido = new MultipartFormDataContent { { new ByteArrayContent([1, 2, 3]), "archivo", "virus.exe" } };

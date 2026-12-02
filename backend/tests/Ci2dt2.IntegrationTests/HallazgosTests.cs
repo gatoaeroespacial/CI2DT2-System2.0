@@ -20,9 +20,10 @@ public class HallazgosTests(ApiFactory api)
     {
         var e = await api.EscenarioAsync();
         var id = await e.PropuestaCompletaAsync();
-        await api.ConCronogramaAsync(id, 6);
+        var cronograma = await api.ConCronogramaAsync(id, 6);
+        var hito = await api.HitoAsync(cronograma, e.Ip.Id, DateOnly.FromDateTime(DateTime.Today.AddDays(60)));
 
-        var registro = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance propio", porcentajeAvance = 15m });
+        var registro = await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance propio", porcentajeAvance = 15m, hitoId = hito });
         var avance = (await registro.Content.ReadFromJsonAsync<AvanceGuardadoDto>())!;
 
         // No aparece en la bandeja del IP (autor) y el IP no puede validarlo.
@@ -41,7 +42,8 @@ public class HallazgosTests(ApiFactory api)
     {
         var e = await api.EscenarioAsync();
         var id = await e.PropuestaCompletaAsync();
-        await api.ConCronogramaAsync(id, 6);
+        var cronograma = await api.ConCronogramaAsync(id, 6);
+        var hito = await api.HitoAsync(cronograma, e.Ip.Id, DateOnly.FromDateTime(DateTime.Today.AddDays(60)));
 
         var ficha = await e.CliDirector.GetFromJsonAsync<FichaEjecucionDto>($"/api/v1/proyectos/{id}");
         Assert.True(ficha!.Flujo.PuedeSuspender);
@@ -63,7 +65,7 @@ public class HallazgosTests(ApiFactory api)
 
         // Suspendido no admite avances.
         Assert.Equal(HttpStatusCode.UnprocessableEntity,
-            (await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance", porcentajeAvance = 10m })).StatusCode);
+            (await e.CliIp.PostAsJsonAsync($"/api/v1/proyectos/{id}/avances", new { titulo = "Avance", porcentajeAvance = 10m, hitoId = hito })).StatusCode);
 
         Assert.Equal(HttpStatusCode.NoContent,
             (await e.CliDirector.PostAsJsonAsync($"/api/v1/proyectos/{id}/reanudacion", new { observaciones = "Se recibieron los equipos y se retoma el plan." })).StatusCode);

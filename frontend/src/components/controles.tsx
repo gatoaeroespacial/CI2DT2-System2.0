@@ -5,6 +5,7 @@ import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from "
 import { api } from "@/lib/api";
 import type { Pagina } from "@/lib/consultas";
 import { reglasContrasena } from "@/lib/esquemas";
+import { cantidadEnPalabras, formatearCantidad, normalizarCantidad } from "@/lib/formato";
 import { claseEntrada } from "./ui";
 
 export type OpcionAutocompletar = { id: number; etiqueta: string; detalle?: string };
@@ -168,10 +169,78 @@ export const buscarAliados = async (texto: string): Promise<OpcionAutocompletar[
   return pagina.items.map((a) => ({ id: a.id, etiqueta: a.nombre, detalle: a.nit ?? a.pais ?? undefined }));
 };
 
+type UsuarioBusqueda = { id: number; nombre: string; email: string; programas: string | null };
+
+/** Muestra el programa vigente de cada usuario para verificar que corresponda al mismo programa al asignarlo. */
 export const buscarUsuarios = async (texto: string): Promise<OpcionAutocompletar[]> => {
-  const usuarios = await api<{ id: number; nombre: string; email: string }[]>(`/usuarios/buscar?texto=${encodeURIComponent(texto)}`);
-  return usuarios.map((u) => ({ id: u.id, etiqueta: u.nombre, detalle: u.email }));
+  const usuarios = await api<UsuarioBusqueda[]>(`/usuarios/buscar?texto=${encodeURIComponent(texto)}`);
+  return usuarios.map((u) => ({ id: u.id, etiqueta: u.nombre, detalle: `${u.programas ?? "Sin programa"} · ${u.email}` }));
 };
+
+/**
+ * Igual que buscarUsuarios, pero marca quién pertenece al programa indicado y lo ubica primero.
+ * Sirve para agregar integrantes a un proyecto o a un programa.
+ */
+export const buscarUsuariosDelPrograma =
+  (programa: string | null | undefined) =>
+  async (texto: string): Promise<OpcionAutocompletar[]> => {
+    const usuarios = await api<UsuarioBusqueda[]>(`/usuarios/buscar?texto=${encodeURIComponent(texto)}`);
+    const pertenece = (u: UsuarioBusqueda) =>
+      !!programa && (u.programas ?? "").split(", ").some((p) => p === programa);
+    return [...usuarios]
+      .sort((a, b) => Number(pertenece(b)) - Number(pertenece(a)))
+      .map((u) => ({
+        id: u.id,
+        etiqueta: u.nombre,
+        detalle: `${pertenece(u) ? "✓ " : programa ? "⚠ " : ""}${u.programas ?? "Sin programa"} · ${u.email}`,
+      }));
+  };
+
+/**
+ * Campo de cantidad (presupuestos, montos, tasas): pone los puntos de miles mientras se escribe
+ * y entrega el valor sin formato ("40000000", "4200.5"). Con `enPalabras` muestra "≈ 40 millones" debajo.
+ */
+export function EntradaCantidad({
+  id,
+  valor,
+  onCambio,
+  decimales = 2,
+  enPalabras = false,
+  invalido,
+  placeholder,
+  "aria-describedby": ariaDescribedby,
+  "aria-required": ariaRequired,
+}: {
+  id: string;
+  valor: string;
+  onCambio: (valor: string) => void;
+  decimales?: number;
+  enPalabras?: boolean;
+  invalido?: boolean;
+  placeholder?: string;
+  "aria-describedby"?: string;
+  "aria-required"?: boolean;
+}) {
+  const palabras = enPalabras && valor !== "" ? cantidadEnPalabras(Number(valor)) : "";
+  return (
+    <>
+      <input
+        id={id}
+        type="text"
+        inputMode={decimales > 0 ? "decimal" : "numeric"}
+        autoComplete="off"
+        className={claseEntrada}
+        placeholder={placeholder}
+        aria-invalid={invalido}
+        aria-describedby={ariaDescribedby}
+        aria-required={ariaRequired}
+        value={formatearCantidad(valor)}
+        onChange={(e) => onCambio(normalizarCantidad(e.target.value, decimales))}
+      />
+      {palabras && <span className="text-xs text-on-surface-variant">≈ {palabras}</span>}
+    </>
+  );
+}
 
 /** Pestañas accesibles. */
 export function Pestanas<T extends string>({

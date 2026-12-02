@@ -1,4 +1,5 @@
 using Ci2dt2.Application.Common;
+using Ci2dt2.Application.Cronogramas;
 using Ci2dt2.Application.Proyectos;
 using Ci2dt2.Application.Seguridad;
 using Ci2dt2.Domain;
@@ -74,6 +75,8 @@ public sealed class AvanceRequestValidator : AbstractValidator<AvanceRequest>
         RuleFor(x => x.Descripcion).MaximumLength(4000);
         RuleFor(x => x.PorcentajeAvance).NotNull().WithMessage("El porcentaje de avance es obligatorio.")
             .InclusiveBetween(0, 100).WithMessage("El porcentaje de avance debe estar entre 0 y 100.");
+        // El porcentaje de un avance es el progreso de su hito: todo avance pertenece a un hito del cronograma.
+        RuleFor(x => x.HitoId).NotNull().WithMessage("Seleccione el hito del cronograma al que corresponde el avance.");
     }
 }
 
@@ -370,10 +373,6 @@ public sealed class AvancesService(
         });
         avance.EstadoValidacion = r.Resultado;
 
-        // CA-2: cuando el Coordinador valida, el porcentaje del proyecto toma el del avance.
-        if (r.Resultado == EstadosAvance.Validado && rol != EstadosAvance.RolIp)
-            proyecto.PorcentajeAvance = avance.PorcentajeAvance;
-
         if (avance.AutorId != actor.Id)
             notificador.Notificar(avance.AutorId, r.Resultado == EstadosAvance.Validado ? "AvanceValidado" : "AvanceRechazado",
                 $"Avance {(r.Resultado == EstadosAvance.Validado ? "validado" : "rechazado")} en {proyecto.Codigo}",
@@ -404,15 +403,18 @@ public sealed class AvancesService(
 
     private async Task ValidarAsync(int proyectoId, AvanceRequest r, CancellationToken ct)
     {
-        // CA-2: el porcentaje acumulado no puede ser menor que el del último avance validado.
+        var hito = await db.Hitos.AsNoTracking()
+            .FirstOrDefaultAsync(h => h.Id == r.HitoId && h.Activo && h.Cronograma!.ProyectoId == proyectoId, ct)
+            ?? throw new ReglaNegocioException("El hito no pertenece al proyecto.");
+        if (hito.Estado == EstadosHito.Completado)
+            throw new ReglaNegocioException("El hito ya está completado y no admite nuevos avances.");
+        // CA-2: el porcentaje del hito no puede ser menor que el de su último avance validado.
         var ultimoValidado = await db.Avances
-            .Where(a => a.ProyectoId == proyectoId && a.Activo && a.EstadoValidacion == EstadosAvance.Validado)
+            .Where(a => a.HitoId == hito.Id && a.Activo && a.EstadoValidacion == EstadosAvance.Validado)
             .OrderByDescending(a => a.FechaCaptura).ThenByDescending(a => a.Id)
             .Select(a => a.PorcentajeAvance).FirstOrDefaultAsync(ct);
         if (ultimoValidado is { } minimo && r.PorcentajeAvance < minimo)
-            throw new ReglaNegocioException($"El porcentaje acumulado no puede ser menor que el del último avance validado ({minimo:0.##} %).");
-        if (r.HitoId is { } hitoId && !await db.Hitos.AnyAsync(h => h.Id == hitoId && h.Activo && h.Cronograma!.ProyectoId == proyectoId, ct))
-            throw new ReglaNegocioException("El hito no pertenece al proyecto.");
+            throw new ReglaNegocioException($"El avance del hito no puede ser menor que el de su último avance validado ({minimo:0.##} %).");
     }
 
     private async Task<Avance> CargarDelAutorAsync(int avanceId, UsuarioAutenticado actor, CancellationToken ct)

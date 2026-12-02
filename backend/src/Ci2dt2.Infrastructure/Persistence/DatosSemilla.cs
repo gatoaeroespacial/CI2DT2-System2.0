@@ -98,6 +98,7 @@ internal static class DatosSemilla
         S(new TipoDocumento { Id = 13, Nombre = "Informe financiero" }),
         S(new TipoDocumento { Id = 14, Nombre = "Paz y salvo" }),
         S(new TipoDocumento { Id = 15, Nombre = "Otro" }),
+        S(new TipoDocumento { Id = 16, Nombre = "Cronograma base" }),
     ];
 
     public static readonly TipoFormacion[] TiposFormacion =

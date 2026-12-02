@@ -99,6 +99,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
                 [FromBody] RedactarSeccionApiRequest request,
                 IAgenteFormulacionService agente,
                 BorradorProyectosService borradorServicio,
+                IApplicationDbContext db,
                 HttpContext http,
                 CancellationToken ct) =>
             {
@@ -111,9 +112,13 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
                     return;
                 }
 
+                // Contexto de coherencia por título de sección (las secciones ahora vienen de plantillas dinámicas).
                 var seccionesDict = borrador.Secciones
-                    .Where(s => !string.IsNullOrWhiteSpace(s.Contenido))
-                    .ToDictionary(s => s.CodigoSeccion, s => s.Contenido);
+                    .Where(s => !string.IsNullOrWhiteSpace(s.Contenido) && s.CodigoSeccion != request.CodigoSeccion)
+                    .GroupBy(s => string.IsNullOrWhiteSpace(s.Numero) ? s.TituloSeccion : $"{s.Numero} {s.TituloSeccion}")
+                    .ToDictionary(g => g.Key, g => g.First().Contenido);
+                var seccionObjetivo = borrador.Secciones.FirstOrDefault(s => s.CodigoSeccion == request.CodigoSeccion);
+                var textoTdr = await db.BorradoresProyecto.Where(b => b.Id == request.BorradorId).Select(b => b.TextoTdr).FirstOrDefaultAsync(ct);
 
                 http.Response.ContentType = "text/event-stream; charset=utf-8";
                 http.Response.Headers.CacheControl = "no-cache";
@@ -126,7 +131,12 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
                     IdeaSeleccionada: request.IdeaSeleccionada,
                     ConvocatoriaMetadataJson: borrador.ConvocatoriaMetadataJson,
                     SeccionesExistentes: seccionesDict,
-                    InstruccionesUsuario: request.InstruccionesUsuario);
+                    InstruccionesUsuario: request.InstruccionesUsuario,
+                    TituloSeccion: seccionObjetivo is null ? null
+                        : string.IsNullOrWhiteSpace(seccionObjetivo.Numero) ? seccionObjetivo.TituloSeccion : $"{seccionObjetivo.Numero} {seccionObjetivo.TituloSeccion}",
+                    GuiaSeccion: seccionObjetivo?.Guia,
+                    IdeaCentral: borrador.IdeaCentral,
+                    TextoTdr: textoTdr);
 
                 await foreach (var fragmento in agente.RedactarSeccionStreamAsync(reqAgente, ct))
                 {
@@ -187,6 +197,7 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
                 ConvocatoriasService convocatorias,
                 DocumentosService documentos,
                 IDocumentParserService parser,
+                IApplicationDbContext db,
                 HttpContext http,
                 CancellationToken ct) =>
             {
@@ -227,6 +238,13 @@ public sealed class ProyectosAsistenteEndpoints : IEndpointModule
                         convocatoriaId, documentoTdrId, usuario, parser, ct);
                     textoTdr = documento.TextoCompleto;
                     nombreConvocatoria = convocatoria.Nombre;
+                }
+
+                // En la formulación guiada se usan los términos de referencia ya cargados en el borrador.
+                if (string.IsNullOrWhiteSpace(textoTdr) && request.BorradorId is { } idTdr)
+                {
+                    textoTdr = await db.BorradoresProyecto.Where(b => b.Id == idTdr).Select(b => b.TextoTdr).FirstOrDefaultAsync(ct);
+                    nombreConvocatoria ??= await db.BorradoresProyecto.Where(b => b.Id == idTdr).Select(b => b.ConvocatoriaNombre).FirstOrDefaultAsync(ct);
                 }
 
                 if (string.IsNullOrWhiteSpace(textoTdr))

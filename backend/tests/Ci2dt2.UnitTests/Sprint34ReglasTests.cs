@@ -77,7 +77,9 @@ public class Sprint34ReglasTests
 
         var avance = new AvanceRequestValidator();
         Assert.False(avance.Validate(new AvanceRequest("Avance", null, 101, null, null)).IsValid);
-        Assert.True(avance.Validate(new AvanceRequest("Avance", null, 50, null, Guid.NewGuid())).IsValid);
+        Assert.True(avance.Validate(new AvanceRequest("Avance", null, 50, 1, Guid.NewGuid())).IsValid);
+        // Todo avance pertenece a un hito del cronograma.
+        Assert.False(avance.Validate(new AvanceRequest("Avance", null, 50, null, Guid.NewGuid())).IsValid);
 
         var validacion = new ValidacionRequestValidator();
         Assert.False(validacion.Validate(new ValidacionRequest("Rechazado", " ")).IsValid);

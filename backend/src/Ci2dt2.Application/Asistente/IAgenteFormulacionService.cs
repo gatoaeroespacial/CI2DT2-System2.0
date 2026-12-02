@@ -36,7 +36,11 @@ public sealed record RedactarSeccionRequest(
     string? IdeaSeleccionada,
     string? ConvocatoriaMetadataJson,
     IReadOnlyDictionary<string, string> SeccionesExistentes,
-    string? InstruccionesUsuario);
+    string? InstruccionesUsuario,
+    string? TituloSeccion = null,
+    string? GuiaSeccion = null,
+    string? IdeaCentral = null,
+    string? TextoTdr = null);
 
 public sealed record SeccionAuditoriaItem(
     string CodigoSeccion,

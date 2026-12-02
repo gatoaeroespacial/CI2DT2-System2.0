@@ -8,6 +8,13 @@
       "port": 5132
     },
     {
+      "name": "api-verificacion",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "backend/src/Ci2dt2.Api", "--launch-profile", "http", "--",
+        "--ConnectionStrings:Default=Server=(localdb)\\MSSQLLocalDB;Database=Ci2dt2Verificacion;Trusted_Connection=True;TrustServerCertificate=True"],
+      "port": 5132
+    },
+    {
       "name": "web",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "frontend"],

@@ -92,7 +92,9 @@ public sealed class BorradorProyectosService(
                 b.Secciones.Count(s => s.Activo && s.Estado != "Vacio"),
                 b.Secciones.Count(s => s.Activo),
                 b.CreadoEn,
-                b.ActualizadoEn))
+                b.ActualizadoEn,
+                b.ProyectoId,
+                b.PlantillaFormulacion != null ? b.PlantillaFormulacion.Nombre : null))
             .ToListAsync(ct);
 
         return lista;
@@ -105,6 +107,8 @@ public sealed class BorradorProyectosService(
     {
         var borrador = await db.BorradoresProyecto
             .Include(b => b.Programa)
+            .Include(b => b.PlantillaFormulacion)
+            .Include(b => b.Proyecto)
             .AsNoTracking()
             .FirstOrDefaultAsync(b => b.Id == id && b.Activo, ct);
 
@@ -129,7 +133,10 @@ public sealed class BorradorProyectosService(
                 s.Orden,
                 s.Estado,
                 s.ObservacionesIA,
-                ContarPalabras(s.Contenido)))
+                ContarPalabras(s.Contenido),
+                s.Numero,
+                s.Nivel,
+                s.Guia))
             .ToList();
 
         var mensajes = mensajesBorrador
@@ -157,7 +164,15 @@ public sealed class BorradorProyectosService(
             borrador.CreadoEn,
             borrador.ActualizadoEn,
             secciones,
-            mensajes);
+            mensajes,
+            borrador.IdeaCentral,
+            borrador.ConvocatoriaId,
+            borrador.PlantillaFormulacionId,
+            borrador.PlantillaFormulacion?.Nombre,
+            !string.IsNullOrWhiteSpace(borrador.TextoTdr),
+            borrador.CronogramaPropuestoJson,
+            borrador.ProyectoId,
+            borrador.Proyecto?.Codigo);
     }
 
     public async Task<bool> ActualizarSeccionAsync(
@@ -220,7 +235,7 @@ public sealed class BorradorProyectosService(
             .FirstOrDefaultAsync(b => b.Id == borradorId && b.Activo, ct);
 
         if (borrador is null)
-            throw new KeyNotFoundException($"No se encontró el borrador con id {borradorId}.");
+            throw new NoEncontradoException("La formulación no existe.");
 
         ValidarAccesoBorrador(borrador, usuario);
 
@@ -254,7 +269,7 @@ public sealed class BorradorProyectosService(
             .FirstOrDefaultAsync(b => b.Id == borradorId && b.Activo, ct);
 
         if (borrador is null)
-            throw new KeyNotFoundException($"No se encontró el borrador con id {borradorId}.");
+            throw new NoEncontradoException("La formulación no existe.");
 
         ValidarAccesoBorrador(borrador, usuario);
 
@@ -273,7 +288,7 @@ public sealed class BorradorProyectosService(
         if (usuario.Roles.Contains(Roles.Administrador) || usuario.Roles.Contains(Roles.Director))
             return;
 
-        throw new UnauthorizedAccessException("No tiene permiso para acceder a este borrador de proyecto.");
+        throw new NoEncontradoException("La formulación no existe.");
     }
 
     private static int ContarPalabras(string? texto)
