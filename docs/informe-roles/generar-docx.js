@@ -146,7 +146,7 @@ const fuente = "Calibri";
 const doc = new Document({
   creator: "CI²DT²",
   title: titulo,
-  features: { updateFields: true },
+  // El índice se llena después con docs/entregables-fuente/_datos/actualizar-indices.ps1 (Word).
   styles: {
     default: { document: { run: { font: fuente, size: 22 }, paragraph: { spacing: { after: 100, line: 276 } } } },
     paragraphStyles: [

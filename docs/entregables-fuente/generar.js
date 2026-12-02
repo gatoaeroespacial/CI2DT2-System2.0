@@ -228,7 +228,7 @@ function construir(archivoMd) {
     creator: "Equipo CI2DT2_SYSTEM",
     title: titulo,
     description: meta.subtitulo ?? "",
-    features: { updateFields: true },
+    // El índice se llena después con _datos/actualizar-indices.ps1 (Word), así se ve en cualquier visor.
     styles: {
       default: { document: { run: { font: FUENTE, size: 21 }, paragraph: { spacing: { after: 100, line: 276 } } } },
       paragraphStyles: [
