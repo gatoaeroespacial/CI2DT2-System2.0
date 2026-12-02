@@ -406,52 +406,52 @@ public sealed class FormulacionGuiadaService(
             switch (a.Tipo)
             {
                 case "agregar_seccion" when !string.IsNullOrWhiteSpace(a.Titulo):
-                {
-                    var nueva = Insertar(borrador, a.Titulo, a.Guia, a.DespuesDe, Math.Clamp(a.Nivel ?? 1, 1, 2), usuarioId);
-                    if (!string.IsNullOrWhiteSpace(a.Contenido) && redactadas < MaxAccionesRedaccionPorTurno)
                     {
-                        nueva.Contenido = a.Contenido.Trim();
-                        nueva.Estado = "Generado";
-                        redactadas++;
+                        var nueva = Insertar(borrador, a.Titulo, a.Guia, a.DespuesDe, Math.Clamp(a.Nivel ?? 1, 1, 2), usuarioId);
+                        if (!string.IsNullOrWhiteSpace(a.Contenido) && redactadas < MaxAccionesRedaccionPorTurno)
+                        {
+                            nueva.Contenido = a.Contenido.Trim();
+                            nueva.Estado = "Generado";
+                            redactadas++;
+                        }
+                        aplicadas.Add(new AccionAplicada("agregar_seccion", nueva.CodigoSeccion, nueva.TituloSeccion));
+                        break;
                     }
-                    aplicadas.Add(new AccionAplicada("agregar_seccion", nueva.CodigoSeccion, nueva.TituloSeccion));
-                    break;
-                }
                 case "redactar_seccion" when !string.IsNullOrWhiteSpace(a.Contenido) && redactadas < MaxAccionesRedaccionPorTurno:
-                {
-                    var seccion = Buscar(borrador, a.Codigo, a.Titulo);
-                    if (seccion is null)
                     {
-                        if (string.IsNullOrWhiteSpace(a.Titulo))
-                            break;
-                        seccion = Insertar(borrador, a.Titulo, a.Guia, a.DespuesDe, Math.Clamp(a.Nivel ?? 1, 1, 2), usuarioId);
+                        var seccion = Buscar(borrador, a.Codigo, a.Titulo);
+                        if (seccion is null)
+                        {
+                            if (string.IsNullOrWhiteSpace(a.Titulo))
+                                break;
+                            seccion = Insertar(borrador, a.Titulo, a.Guia, a.DespuesDe, Math.Clamp(a.Nivel ?? 1, 1, 2), usuarioId);
+                        }
+                        seccion.Contenido = a.Contenido.Trim();
+                        seccion.Estado = "Generado";
+                        seccion.ActualizadoEn = Ahora;
+                        redactadas++;
+                        aplicadas.Add(new AccionAplicada("redactar_seccion", seccion.CodigoSeccion, seccion.TituloSeccion));
+                        break;
                     }
-                    seccion.Contenido = a.Contenido.Trim();
-                    seccion.Estado = "Generado";
-                    seccion.ActualizadoEn = Ahora;
-                    redactadas++;
-                    aplicadas.Add(new AccionAplicada("redactar_seccion", seccion.CodigoSeccion, seccion.TituloSeccion));
-                    break;
-                }
                 case "renombrar_seccion" when !string.IsNullOrWhiteSpace(a.Titulo):
-                {
-                    var seccion = Buscar(borrador, a.Codigo, null);
-                    if (seccion is null)
+                    {
+                        var seccion = Buscar(borrador, a.Codigo, null);
+                        if (seccion is null)
+                            break;
+                        seccion.TituloSeccion = Recortar(a.Titulo.Trim(), 250);
+                        aplicadas.Add(new AccionAplicada("renombrar_seccion", seccion.CodigoSeccion, seccion.TituloSeccion));
                         break;
-                    seccion.TituloSeccion = Recortar(a.Titulo.Trim(), 250);
-                    aplicadas.Add(new AccionAplicada("renombrar_seccion", seccion.CodigoSeccion, seccion.TituloSeccion));
-                    break;
-                }
+                    }
                 case "eliminar_seccion":
-                {
-                    // La IA solo quita secciones vacías; las que tienen contenido las retira el usuario.
-                    var seccion = Buscar(borrador, a.Codigo, a.Titulo);
-                    if (seccion is null || !string.IsNullOrWhiteSpace(seccion.Contenido))
+                    {
+                        // La IA solo quita secciones vacías; las que tienen contenido las retira el usuario.
+                        var seccion = Buscar(borrador, a.Codigo, a.Titulo);
+                        if (seccion is null || !string.IsNullOrWhiteSpace(seccion.Contenido))
+                            break;
+                        seccion.Activo = false;
+                        aplicadas.Add(new AccionAplicada("eliminar_seccion", seccion.CodigoSeccion, seccion.TituloSeccion));
                         break;
-                    seccion.Activo = false;
-                    aplicadas.Add(new AccionAplicada("eliminar_seccion", seccion.CodigoSeccion, seccion.TituloSeccion));
-                    break;
-                }
+                    }
             }
         }
         if (aplicadas.Any(a => a.Tipo == "eliminar_seccion"))
