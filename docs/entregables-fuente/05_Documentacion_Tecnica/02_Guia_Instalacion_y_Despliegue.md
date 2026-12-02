@@ -90,6 +90,7 @@ Tabla: Pipelines de GitHub Actions
 |---|---|---|
 | `backend.yml` | Push o pull request que toque `backend/**` | `restore` → `build` Release → lint (`dotnet format --verify-no-changes`) → pruebas unitarias → pruebas de integración contra un **contenedor SQL Server 2022** → (solo push) publicación y Web Deploy a MonsterASP |
 | `frontend.yml` | Push o pull request que toque `frontend/**` | `npm ci` → `npm run lint` → `npm test` (Vitest) → `npm run build` |
+| `docker.yml` | Cambios en los Dockerfile, el `docker-compose.yml` o el propio workflow (cualquier rama) | Construye las imágenes, levanta la pila, carga la semilla de pruebas e inicia sesión a través del frontend; no despliega |
 | Vercel (integración con GitHub) | Cada push y pull request | Vista previa por pull request; Producción desde `main` |
 | SonarCloud | Cada push | Análisis estático y *quality gate* |
 
@@ -101,17 +102,21 @@ El paso de despliegue del backend escribe el secreto `APPSETTINGS_JSON` como `ap
 |---|---|
 | SQL Server para las pruebas de integración en CI | **Implementado**: servicio `mcr.microsoft.com/mssql/server:2022-latest` en `backend.yml`, con verificación de salud |
 | SQL Server local en contenedor | Opcional: `docker run -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD=<clave> -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest` y apuntar `ConnectionStrings:Default` (o `CI2DT2_TEST_SQL` para las pruebas) a `localhost,1433` |
-| Imagen de la API y del frontend (Dockerfile y `docker-compose`) | **Pendiente** (backlog BR-04). El hosting actual (MonsterASP con IIS y Vercel) no usa contenedores; se requieren para migrar a la infraestructura institucional |
+| Imagen de la API (`backend/Dockerfile`) | **Implementado**: compila con el SDK de .NET 10 y publica en una imagen de runtime de ASP.NET; puerto 8080; documentos y llaves en el volumen `/data` |
+| Imagen del frontend (`frontend/Dockerfile`) | **Implementado**: compila Next.js y lo sirve en el puerto 3000 con el reenvío `/api/v1/*` hacia la API |
+| Pila completa (`docker-compose.yml`) | **Implementado y verificado en CI**: `db` (SQL Server 2022), `api` y `web`; la API espera a que la base esté sana, aplica las migraciones y crea el Administrador inicial |
 
-Propuesta de `docker-compose` para BR-04 (no versionada aún):
+El hosting actual (MonsterASP con IIS y Vercel) no usa contenedores; la pila Docker sirve para pruebas locales y para migrar a la infraestructura institucional.
+
+**Uso:**
 
 ```
-services:
-  db:   mcr.microsoft.com/mssql/server:2022-latest   (volumen sqldata)
-  api:  build backend/  → puerto 8080; variables ConnectionStrings__Default, Jwt__Clave, ...
-        volúmenes: documentos → Archivos__Ruta, llaves → DataProtection__RutaLlaves
-  web:  build frontend/ → puerto 3000; API_URL=http://api:8080
+docker compose up --build -d          # frontend http://localhost:3000 · API http://localhost:8080/swagger
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "<clave SA>" -C -d Ci2dt2 -i /seed/seed-pruebas.sql
+docker compose down                   # detiene y conserva los datos (down -v los borra)
 ```
+
+Los valores por defecto del `docker-compose.yml` son solo para pruebas locales. En un servidor se definen en un archivo `.env` (no versionado): `SQL_SA_PASSWORD`, `JWT_CLAVE`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `FRONTEND_URL`, `TRABAJOS_API_KEY`, `GEMINI_API_KEY` y `SMTP_*`. Detalle en `docs/docker.md`.
 
 # 8. Primer despliegue en un ambiente nuevo
 

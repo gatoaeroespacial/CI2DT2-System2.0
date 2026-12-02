@@ -41,7 +41,7 @@ version: 2.0
 | P0 | BR-02 | Publicar el texto oficial de la política de tratamiento de datos | Hallazgo 12 | CI²DT² (texto) + equipo (publicación) | Inmediato |
 | P0 | BR-10 | Configurar en producción Brevo, cron-job.org y Gemini con las cuentas del centro | Operación | Equipo técnico | Inmediato |
 | P1 | BR-03 | Pruebas E2E automatizadas en navegador de los flujos críticos | Lineamientos | Equipo | Siguiente iteración |
-| P1 | BR-04 | `Dockerfile` y `docker-compose.yml` para el ambiente de pruebas | Lineamientos | Equipo | Siguiente iteración |
+| P1 | BR-04 | `Dockerfile` y `docker-compose.yml` para el ambiente de pruebas | Lineamientos | Equipo | **Hecho** |
 | P1 | BR-11 | Carga inicial de los proyectos reales con la plantilla CSV (HU-14) | Hoja de ruta | Equipo + CI²DT² | Horizonte 1 |
 | P1 | — | Ajustes derivados de la sesión con expertos | Etapa B | [Por completar] | Siguiente iteración |
 | P2 | BR-05 | Vista de solo lectura para Externos | Hallazgo 13 (si el CI²DT² lo aprueba) | Equipo | Horizonte 2 |

@@ -40,7 +40,7 @@ Tabla: Costos estimados del escenario B
 
 | Rubro | Alternativa | Costo incremental |
 |---|---|---|
-| API, base de datos y frontend | Servidor o máquina virtual de la Universidad (Windows/IIS o Linux con contenedores, backlog BR-04) y licencia de SQL Server institucional | Marginal si la Universidad ya dispone de capacidad: [Por completar con TI de la Universidad] |
+| API, base de datos y frontend | Servidor o máquina virtual de la Universidad (Windows/IIS o Linux con los contenedores ya disponibles: `docker-compose.yml`) y licencia de SQL Server institucional | Marginal si la Universidad ya dispone de capacidad: [Por completar con TI de la Universidad] |
 | Correo | SMTP institucional | USD 0 |
 | IA | Gemini de pago o servicio de IA con acuerdo institucional | USD 10 – 30 / mes |
 | Soporte | Bolsa de horas de mantenimiento (sección 6) | Ver sección 6 |

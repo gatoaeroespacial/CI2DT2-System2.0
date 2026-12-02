@@ -55,7 +55,7 @@ Estados: **Cumple** · **Parcial** (implementado con una brecha declarada) · **
 | Seguridad | HTTPS en el ambiente de pruebas | Cumple | HTTPS y HSTS en MonsterASP y Vercel |
 | Seguridad | Validación de entradas; XSS, CSRF, inyección SQL | Cumple | FluentValidation y Zod; React escapa el contenido y el Markdown se muestra sin HTML crudo; cookie de refresco `SameSite=Strict` y token de acceso en encabezado; EF Core y Dapper parametrizados; SonarCloud sin vulnerabilidades |
 | Seguridad | Gestión segura de secretos | Cumple | Secretos de GitHub y Vercel, `.env` fuera de Git (rotación recomendada antes del piloto) |
-| DevOps | Dockerfile y Docker Compose | **Pendiente** | Solo contenedor SQL Server en CI; BR-04 en el backlog |
+| DevOps | Dockerfile y Docker Compose | Cumple | `backend/Dockerfile`, `frontend/Dockerfile` y `docker-compose.yml` (SQL Server + API + frontend); el workflow `docker.yml` los construye, levanta la pila, carga la semilla e inicia sesión |
 | DevOps | CI/CD básico | Cumple | `backend.yml`, `frontend.yml`, Vercel y SonarCloud |
 | DevOps | Healthcheck | Cumple | `/health` con verificación de la base |
 | Opcional | Chatbot integrado | Cumple | Asistente RAG para Administrador y Director |
@@ -135,4 +135,3 @@ Tabla: Decisiones tomadas durante el proyecto
 | Sesión de validación con usuarios y expertos (etapa B) y su informe | Equipo + CI²DT² |
 | Grabar y publicar el video | Equipo |
 | Diligenciar la autoevaluación y la coevaluación | Cada integrante |
-| Dockerfile y Docker Compose (BR-04) | Equipo técnico |

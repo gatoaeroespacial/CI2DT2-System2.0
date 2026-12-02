@@ -42,7 +42,7 @@ El CI²DT² necesita una plataforma que concentre la información de los proyect
 | Repository Pattern y Unit of Work | `DbContext` como unidad de trabajo, expuesto por la interfaz `IApplicationDbContext` | EF Core ya implementa ambos patrones; envolverlo no agregaba valor y sí código |
 | AutoMapper o Mapperly | Proyecciones directas a DTO (`Select` en EF y mapeo por columnas en Dapper) | Mapeos explícitos, sin reflexión ni configuración oculta |
 | Hash con bcrypt o Argon2 | `PasswordHasher` de ASP.NET Core Identity (PBKDF2 con HMAC-SHA512 e iteraciones altas) | Algoritmo estándar mantenido por Microsoft, con rehash automático al cambiar parámetros |
-| Docker para el despliegue de pruebas | Despliegue en MonsterASP (IIS) y Vercel; Docker solo en CI para SQL Server | Costo cero y despliegue continuo; los archivos de contenedor quedan en el backlog (BR-04) |
+| Docker para el despliegue de pruebas | Despliegue en MonsterASP (IIS) y Vercel; además `Dockerfile` de API y frontend y `docker-compose.yml` (SQL Server + API + frontend), verificados en CI por el workflow `docker.yml` | Costo cero y despliegue continuo hoy; los contenedores permiten llevar el sistema a la infraestructura de la Universidad sin cambios de código |
 
 # 3. Diagrama de componentes
 

@@ -17,7 +17,7 @@ Convertir el MVP en el sistema de gestión de la investigación del CI²DT² y, 
 | Roles Administrador, Director, Coordinador, Investigador, Externo y portal público | Operativos |
 | Alertas, correos y auditoría | En producción |
 | Asistente RAG y agente de formulación | Operativos con Gemini gratuito |
-| Pendientes del backlog reajustado | Política de datos oficial, vista de solo lectura para Externos, Docker (BR-04), pruebas E2E automatizadas (BR-03), carga directa de archivos grandes, métricas RAG |
+| Pendientes del backlog reajustado | Política de datos oficial, vista de solo lectura para Externos, pruebas E2E automatizadas (BR-03), carga directa de archivos grandes, métricas RAG |
 
 # 3. Horizontes
 
@@ -45,7 +45,7 @@ Convertir el MVP en el sistema de gestión de la investigación del CI²DT² y, 
 
 | Entregable | Criterio de terminado |
 |---|---|
-| Contenedores (Dockerfile y `docker-compose`, BR-04) | La pila completa levanta con un comando |
+| Despliegue con los contenedores ya disponibles (`docker-compose.yml`) en el servidor institucional | La pila completa levanta con un comando en ese servidor |
 | Despliegue en infraestructura de la Universidad o servicios de pago (escenario B o C) | Disponibilidad ≥ 99 % mensual |
 | Gemini de pago o IA con acuerdo institucional | Sin uso de datos para entrenamiento |
 | Carga directa de archivos grandes a la API | Archivos de 50 MB sin error |

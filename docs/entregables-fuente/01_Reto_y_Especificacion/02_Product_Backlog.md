@@ -81,7 +81,7 @@ Los ítems siguientes salieron de la validación interna por rol, del análisis 
 | BR-01 | Ejecutar la sesión formal de validación con expertos del CI²DT² y registrar métricas | Lineamientos 3.4 | P0 |
 | BR-02 | Publicar el texto oficial de la política de tratamiento de datos de la Universidad | Validación por rol | P0 |
 | BR-03 | Pruebas E2E automatizadas en navegador de los flujos críticos (hoy cubiertos por pruebas de API y prueba manual) | Lineamientos 10 | P1 |
-| BR-04 | `Dockerfile` y `docker-compose.yml` para el ambiente de pruebas | Lineamientos 4.7 | P1 |
+| BR-04 | `Dockerfile` y `docker-compose.yml` para el ambiente de pruebas — **Hecho** (verificado en CI con el workflow `docker.yml`) | Lineamientos 4.7 | P1 |
 | BR-05 | Vista de solo lectura para usuarios Externos sobre los proyectos de su organización | Validación por rol | P2 |
 | BR-06 | Subida directa a la API de archivos mayores de 4,5 MB (límite del proxy de Vercel) | Riesgo técnico | P2 |
 | BR-07 | Reducir la deuda de mantenibilidad reportada por SonarCloud (252 *code smells*, sin bugs ni vulnerabilidades) | Análisis estático | P2 |

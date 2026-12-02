@@ -66,4 +66,4 @@ Se sigue la misma secuencia con más detalle, según el guion de la guía rápid
 | ¿Qué datos ve la IA? | Solo información institucional no sensible, filtrada por rol | Informe de gobernanza, sección 3 |
 | ¿Por qué SQL Server? | Integridad relacional, disparadores de inmutabilidad, hosting gratuito disponible y estándar de la Universidad | Documento de arquitectura |
 | ¿Está listo para datos reales? | Sí técnicamente; falta la política de datos oficial, rotar credenciales y la IA de pago | Factibilidad y riesgos |
-| ¿Qué falta? | Docker, pruebas E2E automatizadas, validación con usuarios reales | Backlog reajustado |
+| ¿Qué falta? | Pruebas E2E automatizadas en navegador y validación con usuarios reales | Backlog reajustado |
