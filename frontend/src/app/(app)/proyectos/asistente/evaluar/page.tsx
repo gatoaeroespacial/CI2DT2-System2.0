@@ -352,8 +352,8 @@ export default function AsistenteFormulacionPage() {
       if (fuenteProyecto === "archivo") {
         if (!archivoProyectoEvaluacion) throw new Error("Selecciona el documento del proyecto.");
         textoProyecto = (await extraerTextoArchivo(archivoProyectoEvaluacion)).textoCompleto;
-        if (textoProyecto.length > 180_000) {
-          throw new Error("El documento del proyecto supera el límite de evaluación de 180.000 caracteres.");
+        if (textoProyecto.length > 600_000) {
+          throw new Error("El documento del proyecto supera el límite de evaluación de 600.000 caracteres.");
         }
         const auditoria = await api<{
           secciones: {

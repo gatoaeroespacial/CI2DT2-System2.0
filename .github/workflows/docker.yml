@@ -34,7 +34,7 @@ jobs:
 
       - name: Cargar los datos de prueba
         run: |
-          docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ci2dt2-Docker-2026" -C \
+          docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ci2dt2-Docker-2026" -C -I \
             -d Ci2dt2 -b -i /seed/seed-pruebas.sql
 
       - name: Comprobar frontend y reenvío a la API

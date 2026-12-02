@@ -10,6 +10,9 @@
   y sin hitos; proyectos en ejecución con hitos completados, en curso, próximos y vencidos; avances
   pendientes, validados por el IP, validados y rechazados; convocatorias abiertas, próximas y cerradas.
 */
+-- Necesario para actualizar tablas con índices filtrados aunque sqlcmd se ejecute sin -I.
+SET QUOTED_IDENTIFIER ON;
+GO
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 SET QUOTED_IDENTIFIER ON; -- requerido por los índices filtrados
@@ -359,6 +362,14 @@ INSERT INTO Notificaciones (UsuarioId, Tipo, Titulo, Mensaje, ReferenciaTipo, Re
  (@valeria, 'AvanceRechazado', N'Avance rechazado en ' + @c + CAST(@a1 AS varchar(4)) + '-001', N'Su avance "Muestreo en campo" fue rechazado por el IP. Observaciones: Falta adjuntar el registro fotográfico y las coordenadas de los puntos de muestreo.', 'Proyecto', @pBioinsumos, 0, 0, 1, 0),
  (@coordSis, 'PropuestaEnRevision', N'Propuesta ' + @c + CAST(@a AS varchar(4)) + '-004 enviada a revisión', N'La propuesta "Plataforma bioinformática para el análisis de genomas de café" fue enviada a revisión (etapa Coordinador).', 'Proyecto', @pGenomas, 0, 0, 1, 0),
  (@lucia, 'ProyectoAprobado', N'Proyecto ' + @c + CAST(@a AS varchar(4)) + '-001 aprobado', N'El proyecto fue aprobado. Revise la información registrada y defina sus hitos.', 'Proyecto', @pEnergia, 1, 0, 1, 0);
+
+-- El avance del proyecto es la proporción de hitos completados de su cronograma (misma regla que la API).
+UPDATE p SET PorcentajeAvance = CAST(ROUND(100.0 * h.Completados / h.Total, 2) AS decimal(5,2))
+FROM Proyectos p
+JOIN (SELECT c.ProyectoId, COUNT(*) AS Total, SUM(CASE WHEN hi.Estado = N'Completado' THEN 1 ELSE 0 END) AS Completados
+      FROM Hitos hi JOIN Cronogramas c ON c.Id = hi.CronogramaId AND c.Activo = 1
+      WHERE hi.Activo = 1 AND c.ProyectoId IS NOT NULL
+      GROUP BY c.ProyectoId) h ON h.ProyectoId = p.Id;
 
 COMMIT TRANSACTION;
 PRINT 'Datos de prueba cargados. Contraseña de los usuarios de prueba: Prueba12345';

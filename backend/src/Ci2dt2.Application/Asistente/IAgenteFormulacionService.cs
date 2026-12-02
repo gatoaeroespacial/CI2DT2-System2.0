@@ -62,7 +62,7 @@ public sealed record EvaluarAlineacionRequest(
     string TextoTdr,
     string? NombreConvocatoria)
 {
-    public const int MaxCaracteresPorDocumento = 180_000;
+    public const int MaxCaracteresPorDocumento = 600_000;
 }
 
 public sealed record CriterioEvaluacionItem(

@@ -112,7 +112,7 @@ El hosting actual (MonsterASP con IIS y Vercel) no usa contenedores; la pila Doc
 
 ```
 docker compose up --build -d          # frontend http://localhost:3000 · API http://localhost:8080/swagger
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "<clave SA>" -C -d Ci2dt2 -i /seed/seed-pruebas.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "<clave SA>" -C -I -d Ci2dt2 -i /seed/seed-pruebas.sql
 docker compose down                   # detiene y conserva los datos (down -v los borra)
 ```
 

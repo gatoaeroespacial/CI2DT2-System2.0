@@ -13,7 +13,8 @@ public sealed class GeminiAgenteFormulacionService(
     IConfiguration configuracion,
     ILogger<GeminiAgenteFormulacionService> logger) : IAgenteFormulacionService
 {
-    private const int MaxCaracteresPorFragmento = 18_000;
+    // Fragmentos grandes: menos llamadas al modelo (un TDR de 230 000 caracteres se evalúa en 4).
+    private const int MaxCaracteresPorFragmento = 60_000;
     private static readonly HashSet<string> CodigosSeccionValidos =
         ["titulo", "resumen", "justificacion", "estado_arte", "objetivo_general",
          "objetivos_especificos", "metodologia", "cronograma", "presupuesto", "impactos"];
@@ -179,7 +180,7 @@ public sealed class GeminiAgenteFormulacionService(
             {request.ConvocatoriaMetadataJson ?? "Estándar institucional Minciencias"}
 
             TÉRMINOS DE REFERENCIA (EXTRACTO):
-            {(string.IsNullOrWhiteSpace(request.TextoTdr) ? "(no cargados)" : request.TextoTdr.Length > 40_000 ? request.TextoTdr[..40_000] : request.TextoTdr)}
+            {(string.IsNullOrWhiteSpace(request.TextoTdr) ? "(no cargados)" : request.TextoTdr.Length > 240_000 ? request.TextoTdr[..240_000] : request.TextoTdr)}
 
             SECCIONES YA CONSOLIDADAS EN EL BORRADOR (CONTEXTO DE COHERENCIA):
             {(seccionesPrevias.Length > 0 ? seccionesPrevias.ToString() : "Esta es una de las primeras secciones a redactar.")}

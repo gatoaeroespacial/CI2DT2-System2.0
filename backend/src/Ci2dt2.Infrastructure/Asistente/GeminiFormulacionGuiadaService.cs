@@ -17,7 +17,8 @@ public sealed class GeminiFormulacionGuiadaService(
     IConfiguration configuracion,
     ILogger<GeminiFormulacionGuiadaService> logger) : IAgenteFormulacionGuiada
 {
-    private const int MaxTdrEnContexto = 60_000;
+    // Unos 60 000 tokens: cabe un TDR completo de convocatoria (p. ej. 72 páginas) con holgura en el contexto del modelo.
+    private const int MaxTdrEnContexto = 240_000;
     private const int MaxContenidoSeccion = 1_400;
     private const int MaxContenidoSeccionEnFoco = 8_000;
     private const int MaxGuiaSeccion = 700;

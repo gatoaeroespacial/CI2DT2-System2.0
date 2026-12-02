@@ -123,6 +123,33 @@ public class ProyectosTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task HU08_el_director_crea_propuestas_en_cualquier_programa_sin_estar_adscrito()
+    {
+        var (programaId, _, _) = await EscenarioAsync();
+        var otroPrograma = await api.NuevoProgramaAsync();
+        var director = await api.UsuarioAsync("dirsinads", "Director");
+        var noAdscrito = await api.UsuarioAsync("noadsdir", "Investigador");
+        var cliente = await api.ClienteDeAsync(director);
+
+        // Queda él mismo como IP en cualquier programa.
+        foreach (var programa in new[] { programaId, otroPrograma })
+        {
+            var id = await cliente.CrearPropuestaAsync(programa);
+            Assert.Equal(director.Id, await api.EnBaseDatosAsync(db => db.Proyectos.Where(p => p.Id == id).Select(p => p.InvestigadorPrincipalId).SingleAsync()));
+        }
+
+        // A otra persona solo la puede designar IP si está adscrita al programa.
+        var conNoAdscrito = await cliente.PostAsJsonAsync("/api/v1/proyectos", new
+        {
+            titulo = "Propuesta con IP no adscrito",
+            programaId,
+            tipoProyectoId = 1,
+            investigadorPrincipalId = noAdscrito.Id,
+        });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, conNoAdscrito.StatusCode);
+    }
+
+    [Fact]
     public async Task HU08_el_coordinador_crea_designando_un_ip_adscrito()
     {
         var (programaId, coordinador, investigador) = await EscenarioAsync();

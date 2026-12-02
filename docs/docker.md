@@ -33,7 +33,7 @@ Al iniciar, la API crea la base `Ci2dt2`, aplica las migraciones y crea el Admin
 Cargar los datos de prueba (usuarios por rol con contraseña `Prueba12345`, programas y proyectos):
 
 ```bash
-docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ci2dt2-Docker-2026" -C -d Ci2dt2 -i /seed/seed-pruebas.sql
+docker compose exec db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ci2dt2-Docker-2026" -C -I -d Ci2dt2 -i /seed/seed-pruebas.sql
 ```
 
 Otros comandos:

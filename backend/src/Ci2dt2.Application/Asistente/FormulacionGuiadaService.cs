@@ -32,7 +32,7 @@ public sealed class FormulacionGuiadaService(
     IValidator<FuenteRequest> validadorFuente,
     TimeProvider reloj)
 {
-    public const int MaxCaracteresDocumento = 180_000;
+    public const int MaxCaracteresDocumento = 600_000;
     public const int MaxAccionesRedaccionPorTurno = 3;
     private const int MensajesHistorial = 16;
 

@@ -33,7 +33,10 @@ public sealed class ProyectosService(IApplicationDbContext db, AccesoRecursos ac
 
         if (!await db.Usuarios.AnyAsync(u => u.Id == ipId && u.Activo, ct))
             throw new ReglaNegocioException("El investigador principal no existe.");
-        if (!await acceso.EsAdscritoVigenteAsync(ipId, r.ProgramaId, ct))
+        // El Director y el Administrador son institucionales: pueden formular en cualquier programa quedando
+        // como IP sin estar adscritos. A cualquier otra persona designada como IP se le exige la adscripción.
+        var ipInstitucional = ipId == actor.Id && (actor.Tiene(Roles.Director) || actor.Tiene(Roles.Administrador));
+        if (!ipInstitucional && !await acceso.EsAdscritoVigenteAsync(ipId, r.ProgramaId, ct))
             throw new ReglaNegocioException("El investigador principal debe tener adscripción vigente al programa seleccionado.");
 
         var proyecto = new Proyecto

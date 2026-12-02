@@ -28,7 +28,7 @@ Estados: **Cumple** · **Parcial** (implementado, con una brecha declarada) · *
 | Playbook de orquestación de IA | Cumple | 02 · `02_Playbook_Orquestacion_IA` y `03_Registro_Orquestacion_IA` |
 | Bitácora de verificación de artefactos generados por IA | Cumple | 03 · `01_Bitacora_Verificacion_Artefactos_IA` y `02_Evidencia_Pruebas_Automatizadas` |
 | Informe de validación con la empresa aliada | Parcial: validación funcional por rol hecha; sesión con usuarios del CI²DT² pendiente | 04 · Protocolo, informe, decisión, evidencias y `Evidencias/Informe_funcionamiento_por_rol` |
-| Documentación técnica del MVP (instalación, modelo de datos, API) | Cumple | 05 · Modelo y diccionario, guía de instalación y despliegue, documentación de la API, notas de mantenimiento |
+| Documentación técnica del MVP (instalación, modelo de datos, API) | Cumple | 05 · Modelo y diccionario, guía de instalación y despliegue, documentación de la API, notas de mantenimiento y manuales de usuario por rol (`Manuales_de_Usuario`) |
 | Informe de gobernanza ética y responsable de IA | Cumple | 06 · `01_Informe_Gobernanza_Etica_IA` |
 | Business case y hoja de ruta de escalamiento | Cumple | 07 · Business case, factibilidad y riesgos, hoja de ruta |
 
