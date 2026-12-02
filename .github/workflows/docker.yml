@@ -1,0 +1,62 @@
+name: Docker
+
+# Verifica que las imágenes y el docker-compose funcionan: construye, levanta la pila completa,
+# carga los datos de prueba y comprueba la API, el frontend y el reenvío /api/v1. No despliega nada.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["docker-compose.yml", "backend/Dockerfile", "backend/.dockerignore", "frontend/Dockerfile", "frontend/.dockerignore", ".github/workflows/docker.yml"]
+  # En cualquier rama: este workflow no despliega, solo verifica.
+  push:
+    paths: ["docker-compose.yml", "backend/Dockerfile", "backend/.dockerignore", "frontend/Dockerfile", "frontend/.dockerignore", ".github/workflows/docker.yml"]
+
+jobs:
+  compose:
+    name: Construir y levantar la pila
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Construir imágenes
+        run: docker compose build
+
+      - name: Levantar base de datos, API y frontend
+        run: docker compose up -d
+
+      - name: Esperar a la API (migraciones y administrador inicial)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/health; then echo; exit 0; fi
+            sleep 5
+          done
+          docker compose logs api
+          exit 1
+
+      - name: Cargar los datos de prueba
+        run: |
+          docker compose exec -T db /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "Ci2dt2-Docker-2026" -C \
+            -d Ci2dt2 -b -i /seed/seed-pruebas.sql
+
+      - name: Comprobar frontend y reenvío a la API
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://localhost:3000/; then break; fi
+            sleep 3
+          done
+          curl -fsS -o /dev/null -w "Portal: %{http_code}\n" http://localhost:3000/
+          curl -fsS -o /dev/null -w "Swagger: %{http_code}\n" http://localhost:8080/swagger/index.html
+          # Sin sesión la API responde 401: prueba que el frontend reenvía /api/v1/* al contenedor de la API.
+          codigo=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/v1/proyectos)
+          echo "Reenvío /api/v1/proyectos: $codigo"
+          test "$codigo" = "401"
+          # Inicio de sesión real con un usuario de la semilla, a través del frontend.
+          curl -fsS -X POST http://localhost:3000/api/v1/auth/login -H "Content-Type: application/json" \
+            -d '{"email":"director@pruebas.ci2dt2.test","password":"Prueba12345"}' -o /dev/null -w "Login: %{http_code}\n"
+
+      - name: Registros si algo falla
+        if: failure()
+        run: docker compose logs --tail 200
+
+      - name: Bajar la pila
+        if: always()
+        run: docker compose down -v

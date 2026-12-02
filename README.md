@@ -31,6 +31,11 @@ npm run dev --prefix frontend
 - El Administrador asigna la contraseña inicial al crear cada usuario (HU-04). Manual de uso y pruebas
   por rol en [docs/guia-rapida.md](docs/guia-rapida.md); datos de prueba en `backend/scripts/seed-pruebas.sql`.
 
+### Con Docker
+
+`docker compose up --build -d` levanta SQL Server, la API (http://localhost:8080/swagger) y el frontend
+(http://localhost:3000) sin instalar nada más. Detalles y configuración: [docs/docker.md](docs/docker.md).
+
 ## Pruebas
 
 ```bash

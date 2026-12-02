@@ -1,0 +1,64 @@
+# CI²DT² en contenedores: SQL Server + API .NET 10 + frontend Next.js.
+#   docker compose up --build        → http://localhost:3000 (frontend) y http://localhost:8080/swagger (API)
+# Los valores por defecto son solo para pruebas locales; para un servidor real defínalos en un archivo .env
+# junto a este archivo (no se sube a Git). Ver docs/docker.md.
+name: ci2dt2
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:-Ci2dt2-Docker-2026}
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+      - ./backend/scripts:/seed:ro
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Docker
+      ConnectionStrings__Default: Server=db,1433;Database=Ci2dt2;User Id=sa;Password=${SQL_SA_PASSWORD:-Ci2dt2-Docker-2026};TrustServerCertificate=True
+      Jwt__Clave: ${JWT_CLAVE:-clave-local-de-docker-cambiar-en-servidores-0123456789}
+      AdminInicial__Email: ${ADMIN_EMAIL:-admin@ci2dt2.local}
+      AdminInicial__Password: ${ADMIN_PASSWORD:-Admin12345Docker}
+      Frontend__Url: ${FRONTEND_URL:-http://localhost:3000}
+      Cors__Origenes__0: ${FRONTEND_URL:-http://localhost:3000}
+      Trabajos__ApiKey: ${TRABAJOS_API_KEY:-clave-de-trabajos-local}
+      Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Smtp__Host: ${SMTP_HOST:-}
+      Smtp__Usuario: ${SMTP_USUARIO:-}
+      Smtp__Contrasena: ${SMTP_CONTRASENA:-}
+      Smtp__Remitente: ${SMTP_REMITENTE:-no-responder@ucaldas.edu.co}
+    ports:
+      - "8080:8080"
+    volumes:
+      - archivos:/data
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        API_URL: http://api:8080
+        SITE_URL: ${FRONTEND_URL:-http://localhost:3000}
+    depends_on:
+      - api
+    environment:
+      API_URL: http://api:8080
+    ports:
+      - "3000:3000"
+
+volumes:
+  sqldata:
+  archivos:
