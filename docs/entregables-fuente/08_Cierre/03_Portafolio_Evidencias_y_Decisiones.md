@@ -10,7 +10,9 @@ version: 2.0
 | Proyecto | Sistema de información del CI²DT² (gestión del ciclo de vida de programas y proyectos de investigación) |
 | Organización aliada | Centro de Investigación, Innovación, Desarrollo y Transferencia de Tecnología (CI²DT²), Universidad de Caldas |
 | Curso | Proyecto Integrador II |
-| Equipo | [Por completar: nombres y roles] |
+| Equipo | Equipo 12: Juan Mauricio Arias Hernández y Juan Pablo Osorno Gil |
+| Docente | Carlos Alberto Ruíz Villa |
+| Sustentación | 2 de diciembre de 2026, 10:15 a. m. |
 | Repositorio | GitHub, ramas `develop` (Pruebas) y `main` (Producción) |
 | MVP desplegado | Frontend `https://ci-2-dt-2-system2-0.vercel.app` · API `https://ci2dt2prueba.runasp.net` (`/health`) |
 | Periodo | 7 de octubre al 30 de noviembre de 2026 |

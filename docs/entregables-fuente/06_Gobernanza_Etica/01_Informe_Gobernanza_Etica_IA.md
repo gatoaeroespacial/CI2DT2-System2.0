@@ -138,6 +138,7 @@ Principio rector: **la IA asiste, la persona decide.** Ningún componente de IA 
 
 | Rol | Nombre | Firma | Fecha |
 |---|---|---|---|
-| Líder técnico del equipo | [Por completar] | | |
+| Integrante del equipo | Juan Mauricio Arias Hernández | | |
+| Integrante del equipo | Juan Pablo Osorno Gil | | |
 | Representante del CI²DT² | [Por completar] | | |
-| Docente orientador | [Por completar] | | |
+| Docente orientador | Carlos Alberto Ruíz Villa | | |

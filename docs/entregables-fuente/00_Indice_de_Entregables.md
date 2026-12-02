@@ -10,6 +10,7 @@ Cada carpeta corresponde a un grupo de contenidos exigidos por los lineamientos.
 
 | Carpeta | Contenido exigido | Documentos |
 |---|---|---|
+| **Raíz** | Lista de chequeo de la sección 10 de los lineamientos con el estado y la evidencia de cada ítem | `00_Lista_de_Chequeo_Entregables` |
 | **01_Reto_y_Especificacion** | Especificación ejecutable v1; Product Backlog trazable al hallazgo de PI I; Sprint Backlog y DoD | `01_Project_Charter_y_Especificacion_Ejecutable` · `02_Product_Backlog` · `03_Sprint_Backlog_y_DoD` |
 | **02_Arquitectura_y_Gobernanza_IA** | Documento de arquitectura (patrón, componentes, flujo de datos, despliegue, stack, justificación del motor de base de datos, flujos de automatización); Playbook; Registro de orquestación acumulativo | `01_Documento_de_Arquitectura` · `02_Playbook_Orquestacion_IA` · `03_Registro_Orquestacion_IA` |
 | **03_Bitacora_Verificacion_IA** | Bitácora de verificación y evidencia de pruebas | `01_Bitacora_Verificacion_Artefactos_IA` · `02_Evidencia_Pruebas_Automatizadas` |

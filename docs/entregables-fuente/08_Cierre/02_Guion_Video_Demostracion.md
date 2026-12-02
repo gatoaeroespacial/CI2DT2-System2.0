@@ -12,7 +12,7 @@ version: 2.0
 | Datos | Semilla de pruebas (usuarios y proyectos ficticios); nunca datos reales |
 | Formato | 1080p, grabación de pantalla con narración; subtítulos en español |
 | Enlace del video publicado | [Por completar: enlace de YouTube no listado o Drive institucional] |
-| Responsables | Narración: [Por completar] · Grabación y edición: [Por completar] |
+| Responsables | Juan Mauricio Arias Hernández y Juan Pablo Osorno Gil (narración, grabación y edición: [Por completar reparto]) |
 
 # 2. Preparación (lista de chequeo)
 

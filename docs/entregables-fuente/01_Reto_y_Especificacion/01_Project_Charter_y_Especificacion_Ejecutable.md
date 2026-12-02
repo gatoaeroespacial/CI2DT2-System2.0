@@ -12,8 +12,8 @@ version: 2.0
 | Nombre del proyecto | Sistema de información para la gestión de proyectos del CI²DT² (CI2DT2_SYSTEM) |
 | Entidad aliada | Centro de Investigación, Innovación, Desarrollo y Transferencia de Tecnología (CI²DT²) — Universidad de Caldas |
 | Representante del aliado | [Por completar: nombre y cargo del enlace en el CI²DT²] |
-| Equipo de desarrollo | [Por completar: nombres, correos y roles]. En el repositorio participan las cuentas `gatoaeroespacial` y `jpOsorno`. |
-| Docente orientador | [Por completar] |
+| Equipo de desarrollo | Equipo 12: Juan Mauricio Arias Hernández y Juan Pablo Osorno Gil. En el repositorio participan las cuentas `gatoaeroespacial` y `jpOsorno`. |
+| Docente orientador | Carlos Alberto Ruíz Villa |
 | Vigencia | Agosto – diciembre de 2026 (16 semanas, Proyecto Integrador II) |
 | Repositorio | GitHub `gatoaeroespacial/CI2DT2-System2.0` (ramas `develop` → Pruebas y `main` → Producción) |
 | Ambiente de pruebas | Frontend `https://ci-2-dt-2-system2-0.vercel.app` · API `https://ci2dt2prueba.runasp.net` (`/swagger`, `/health`) |
@@ -104,8 +104,9 @@ version: 2.0
 | Parte | Nombre y cargo | Firma | Fecha |
 |---|---|---|---|
 | Entidad aliada (CI²DT²) | [Por completar] | | |
-| Equipo de proyecto | [Por completar] | | |
-| Docente orientador | [Por completar] | | |
+| Equipo de proyecto | Juan Mauricio Arias Hernández | | |
+| Equipo de proyecto | Juan Pablo Osorno Gil | | |
+| Docente orientador | Carlos Alberto Ruíz Villa | | |
 
 ---
 

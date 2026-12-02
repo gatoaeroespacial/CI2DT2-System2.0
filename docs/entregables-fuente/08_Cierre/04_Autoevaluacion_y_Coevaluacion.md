@@ -38,17 +38,15 @@ version: 2.0
 
 | Evaluado | C1 | C2 | C3 | C4 | C5 | C6 | Promedio | Justificación (hechos concretos) |
 |---|---|---|---|---|---|---|---|---|
-| [Integrante 1] | | | | | | | | |
-| [Integrante 2] | | | | | | | | |
-| [Integrante 3] | | | | | | | | |
+| Juan Mauricio Arias Hernández | | | | | | | | |
+| Juan Pablo Osorno Gil | | | | | | | | |
 
 # 5. Consolidado del equipo
 
 | Integrante | Rol | Autoevaluación (promedio) | Coevaluación recibida (promedio) | Diferencia | Observaciones del docente |
 |---|---|---|---|---|---|
-| [Por completar] | | | | | |
-| [Por completar] | | | | | |
-| [Por completar] | | | | | |
+| Juan Mauricio Arias Hernández | | | | | |
+| Juan Pablo Osorno Gil | | | | | |
 
 Una diferencia mayor a 1 punto entre auto y coevaluación se conversa con el docente.
 
@@ -56,7 +54,7 @@ Una diferencia mayor a 1 punto entre auto y coevaluación se conversa con el doc
 
 | Fuente | Dato | Cómo consultarlo |
 |---|---|---|
-| Commits por autor | `gatoaeroespacial`: 27 · `jpOsorno`: 22 · otros: 2 (todas las ramas, al 30/11/2026) | `git shortlog -sn --all` |
+| Commits por autor | `gatoaeroespacial` y `Juan Mauricio Arias Hernandez` (Juan Mauricio Arias Hernández): 34 · `jpOsorno` (Juan Pablo Osorno Gil): 22 · bot: 1 (todas las ramas, al 01/12/2026; los commits de hoy incluyen el trabajo hecho con el agente de IA) | `git shortlog -sn --all` |
 | Registro de orquestación de IA | Tareas delegadas y verificadas por sprint | Carpeta 02, *Registro de orquestación IA* |
 | Bitácora de verificación | Hallazgos detectados en artefactos de IA | Carpeta 03 |
 | Validación por rol | Responsables de las sesiones y de las correcciones | Carpeta 04 |

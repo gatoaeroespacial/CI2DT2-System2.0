@@ -95,5 +95,6 @@ Ejemplos reales de esta tabla están en el *Registro de orquestación* y en la *
 
 | Rol | Nombre | Firma | Fecha |
 |---|---|---|---|
-| Líder técnico del equipo | [Por completar] | | |
-| Docente orientador | [Por completar] | | |
+| Integrante del equipo | Juan Mauricio Arias Hernández | | |
+| Integrante del equipo | Juan Pablo Osorno Gil | | |
+| Docente orientador | Carlos Alberto Ruíz Villa | | |
