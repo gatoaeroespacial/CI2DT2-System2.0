@@ -37,6 +37,7 @@ services:
       Cors__Origenes__0: ${FRONTEND_URL:-http://localhost:3000}
       Trabajos__ApiKey: ${TRABAJOS_API_KEY:-clave-de-trabajos-local}
       Gemini__ApiKey: ${GEMINI_API_KEY:-}
+      Gemini__ApiKeys: ${GEMINI_API_KEYS:-}
       Smtp__Host: ${SMTP_HOST:-}
       Smtp__Usuario: ${SMTP_USUARIO:-}
       Smtp__Contrasena: ${SMTP_CONTRASENA:-}

@@ -229,9 +229,7 @@ public sealed class GeminiFormulacionGuiadaService(
     private async Task<T?> GenerarJsonAsync<T>(
         string instrucciones, IReadOnlyList<(string Rol, string Texto)> turnos, double temperatura, int maxTokens, string tarea, CancellationToken ct)
     {
-        var apiKey = configuracion["Gemini:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new AsistenteNoConfiguradoException();
+        var apiKey = GeminiClaves.Requerir(configuracion);
         var modelo = configuracion["Gemini:Modelo"] ?? "gemini-3.5-flash";
 
         // Gemini exige turnos alternados: se fusionan los consecutivos del mismo rol.

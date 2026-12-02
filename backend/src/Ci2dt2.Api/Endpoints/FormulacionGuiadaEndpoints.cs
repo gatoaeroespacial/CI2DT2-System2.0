@@ -59,6 +59,15 @@ public sealed class FormulacionGuiadaEndpoints : IEndpointModule
             })
             .WithSummary("Inicia una formulación con la estructura de una plantilla (o la general) y el saludo del asistente");
 
+        formulaciones.MapDelete("/{id:int}", async (int id, FormulacionGuiadaService s, HttpContext http, CancellationToken ct) =>
+            {
+                await s.EliminarFormulacionAsync(id, http.User.UsuarioAutenticado(), ct);
+                return Results.NoContent();
+            })
+            .WithSummary("Elimina una formulación que aún no se ha formalizado (borrado lógico)")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces<ErrorApi>(StatusCodes.Status422UnprocessableEntity);
+
         formulaciones.MapPut("/{id:int}/contexto", async (int id, ActualizarContextoRequest r, FormulacionGuiadaService s, HttpContext http, CancellationToken ct) =>
             {
                 await s.ActualizarContextoAsync(id, r, http.User.UsuarioAutenticado(), ct);

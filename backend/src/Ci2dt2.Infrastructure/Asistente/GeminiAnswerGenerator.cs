@@ -26,9 +26,7 @@ public sealed class GeminiAnswerGenerator(
         IReadOnlyList<MensajeConversacionAsistente> historialReciente,
         CancellationToken ct)
     {
-        var apiKey = configuracion["Gemini:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new AsistenteNoConfiguradoException();
+        var apiKey = GeminiClaves.Requerir(configuracion);
 
         var modelo = configuracion["Gemini:Modelo"] ?? "gemini-3.5-flash";
         using var request = new HttpRequestMessage(

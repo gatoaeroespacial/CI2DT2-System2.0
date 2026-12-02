@@ -20,6 +20,15 @@ export default function AsistenteFormulacion() {
     queryKey: ["formulaciones"],
     queryFn: () => api<BorradorResumen[]>("/proyectos/asistente/borradores"),
   });
+  const queryClient = useQueryClient();
+  const eliminar = useMutation({
+    mutationFn: (id: number) => api<void>(`/proyectos/asistente/formulaciones/${id}`, { method: "DELETE" }),
+    onSuccess: async () => {
+      toast.success("Formulación eliminada");
+      await queryClient.invalidateQueries({ queryKey: ["formulaciones"] });
+    },
+    onError: (e) => toast.error(e.message),
+  });
 
   return (
     <>
@@ -51,10 +60,13 @@ export default function AsistenteFormulacion() {
         ) : (
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {borradores.data.map((b) => (
-              <li key={b.id}>
+              <li
+                key={b.id}
+                className="flex h-full flex-col rounded-xl border border-outline-variant bg-surface-container-lowest transition-colors focus-within:border-primary hover:border-primary hover:bg-surface-container-low"
+              >
                 <Link
                   href={`/proyectos/asistente/${b.id}`}
-                  className="flex h-full flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest p-4 transition-colors hover:border-primary hover:bg-surface-container-low focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="flex flex-1 flex-col gap-3 rounded-t-xl p-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <p className="font-semibold text-on-surface">{b.tituloTentativo}</p>
@@ -68,8 +80,20 @@ export default function AsistenteFormulacion() {
                     {b.plantilla ? ` · ${b.plantilla}` : ""}
                     {b.convocatoriaNombre ? ` · ${b.convocatoriaNombre}` : ""}
                   </p>
-                  <p className="mt-auto text-xs text-on-surface-variant">Actualizada {fechaHora(b.actualizadoEn ?? b.creadoEn)}</p>
                 </Link>
+                <div className="flex items-center justify-between gap-2 px-4 pb-2">
+                  <p className="text-xs text-on-surface-variant">Actualizada {fechaHora(b.actualizadoEn ?? b.creadoEn)}</p>
+                  {!b.proyectoId && (
+                    <ConfirmacionAccion
+                      etiqueta="Eliminar"
+                      titulo={`Eliminar la formulación "${b.tituloTentativo}"`}
+                      descripcion="Se borran el borrador, la conversación con el asistente y el cronograma base. Esta acción no se puede deshacer desde la aplicación."
+                      textoConfirmar="Sí, eliminar"
+                      disabled={eliminar.isPending}
+                      onConfirmar={() => eliminar.mutate(b.id)}
+                    />
+                  )}
+                </div>
               </li>
             ))}
           </ul>

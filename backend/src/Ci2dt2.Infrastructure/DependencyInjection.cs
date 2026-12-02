@@ -33,12 +33,18 @@ public static class DependencyInjection
         services.AddScoped<IRecuperadorConocimientoAsistente, RecuperadorConocimientoAsistente>();
         services.AddSingleton<IDocumentParserService, DocumentParserService>();
         services.AddScoped<IExportadorBorradorService, ExportadorBorradorDocxService>();
+        // Las tres integraciones con Gemini rotan entre las claves configuradas si una falla.
+        services.AddSingleton<GeminiClaveActual>();
+        services.AddTransient<GeminiRotacionClavesHandler>();
         services.AddHttpClient<IGeneradorRespuestaAsistente, GeminiAnswerGenerator>(client =>
-            client.Timeout = TimeSpan.FromSeconds(20));
+            client.Timeout = TimeSpan.FromSeconds(45))
+            .AddHttpMessageHandler<GeminiRotacionClavesHandler>();
         services.AddHttpClient<IAgenteFormulacionService, GeminiAgenteFormulacionService>(client =>
-            client.Timeout = TimeSpan.FromMinutes(2));
+            client.Timeout = TimeSpan.FromMinutes(3))
+            .AddHttpMessageHandler<GeminiRotacionClavesHandler>();
         services.AddHttpClient<IAgenteFormulacionGuiada, GeminiFormulacionGuiadaService>(client =>
-            client.Timeout = TimeSpan.FromMinutes(3));
+            client.Timeout = TimeSpan.FromMinutes(4))
+            .AddHttpMessageHandler<GeminiRotacionClavesHandler>();
         services.AddSingleton<IExportadorCronograma, ExportadorCronogramaXlsx>();
         services.AddScoped<InicializadorBaseDatos>();
 

@@ -24,13 +24,8 @@ public sealed class GeminiAgenteFormulacionService(
         PropertyNameCaseInsensitive = true
     };
 
-    private string ObtenerApiKey()
-    {
-        var apiKey = configuracion["Gemini:ApiKey"];
-        if (string.IsNullOrWhiteSpace(apiKey))
-            throw new AsistenteNoConfiguradoException();
-        return apiKey;
-    }
+    // La rotación entre las claves configuradas la hace GeminiRotacionClavesHandler.
+    private string ObtenerApiKey() => GeminiClaves.Requerir(configuracion);
 
     private string ObtenerModelo() => configuracion["Gemini:Modelo"] ?? "gemini-3.5-flash";
 

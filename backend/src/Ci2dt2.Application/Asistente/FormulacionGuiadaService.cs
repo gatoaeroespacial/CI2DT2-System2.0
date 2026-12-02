@@ -185,6 +185,20 @@ public sealed class FormulacionGuiadaService(
         return borrador.Id;
     }
 
+    /// <summary>
+    /// Elimina (borrado lógico) una formulación en curso. Las ya formalizadas se conservan porque
+    /// guardan el cronograma base del proyecto creado.
+    /// </summary>
+    public async Task EliminarFormulacionAsync(int borradorId, UsuarioAutenticado actor, CancellationToken ct = default)
+    {
+        var borrador = await CargarAsync(borradorId, actor, ct);
+        if (borrador.ProyectoId is not null)
+            throw new ReglaNegocioException("La formulación ya se formalizó como proyecto y no se puede eliminar.");
+        borrador.Activo = false;
+        borrador.ActualizadoEn = Ahora;
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task ActualizarContextoAsync(int borradorId, ActualizarContextoRequest r, UsuarioAutenticado actor, CancellationToken ct = default)
     {
         var borrador = await CargarAsync(borradorId, actor, ct);

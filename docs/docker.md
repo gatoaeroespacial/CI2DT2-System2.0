@@ -58,6 +58,7 @@ ADMIN_PASSWORD=<contraseña inicial: 10+ caracteres, mayúscula, minúscula y n�
 FRONTEND_URL=https://<dominio del frontend>
 TRABAJOS_API_KEY=<clave del programador de alertas>
 GEMINI_API_KEY=<clave de Google AI Studio, opcional>
+GEMINI_API_KEYS=<claves de respaldo separadas por comas, opcional (hasta 5 en total)>
 SMTP_HOST=smtp-relay.brevo.com
 SMTP_USUARIO=<login SMTP>
 SMTP_CONTRASENA=<clave SMTP>

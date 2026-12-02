@@ -46,7 +46,8 @@ El plan gratuito de Google AI Studio tiene límites de solicitudes por minuto y 
 
 1. Entre a <https://aistudio.google.com> con una cuenta de Google → *Get API key → Create API key*.
 2. Agregue al `APPSETTINGS_JSON`: `"Gemini": { "ApiKey": "<clave>", "Modelo": "gemini-3.5-flash" }`.
-3. En local puede ponerla en un archivo `.env` junto a la API (no se sube a Git): `Gemini__ApiKey=<clave>`.
+   - **Hasta 5 claves de respaldo:** agregue `"ApiKey2"` … `"ApiKey5"` en la misma sección (o todas juntas en `"ApiKeys": "clave1,clave2,…"`). La API usa una clave a la vez; si responde clave inválida, cuota agotada (429), error del servicio (5xx) o no responde, repite la petición con la siguiente y la deja como actual. Solo si fallan todas el usuario ve el error. Conviene que cada clave sea de un proyecto de Google distinto, porque la cuota gratuita es por proyecto.
+3. En local puede ponerlas en un archivo `.env` junto a la API (no se sube a Git): `Gemini__ApiKey=<clave>`, `Gemini__ApiKey2=<clave>`, etc.
 4. Prueba: menú **Asistente IA** (Admin o Director) o **Proyectos → Asistente de Formulación IA**. Sin clave responden 503 "asistente no configurado".
 
 ## 4. Archivos y llaves en MonsterASP (HU-21, D-7)

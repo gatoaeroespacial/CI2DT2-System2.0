@@ -172,6 +172,7 @@ public class FormulacionGuiadaTests(ApiFactory api)
         Assert.Equal("Formalizado", borrador.EstadoAvance);
         Assert.Equal(proyectoId, borrador.ProyectoId);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.CliIp.PostAsJsonAsync($"{Ruta}/formulaciones/{id}/formalizacion", formalizar)).StatusCode);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.CliIp.DeleteAsync($"{Ruta}/formulaciones/{id}")).StatusCode); // ya formalizada
 
         // Antes de la aprobación no hay cronograma oficial; después, los hitos salen del cronograma base una sola vez.
         var baseProyecto = await e.CliIp.GetFromJsonAsync<CronogramaBaseDto>($"/api/v1/proyectos/{proyectoId}/cronograma-base");
@@ -189,6 +190,21 @@ public class FormulacionGuiadaTests(ApiFactory api)
         Assert.Equal("H1.1 Informe de diagnóstico", hitos[0].Titulo);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.CliIp.PostAsync($"/api/v1/proyectos/{proyectoId}/cronograma-base/aplicar", null)).StatusCode);
         Assert.True((await e.CliIp.GetFromJsonAsync<CronogramaBaseDto>($"/api/v1/proyectos/{proyectoId}/cronograma-base"))!.Aplicado);
+    }
+
+    [Fact]
+    public async Task El_autor_elimina_una_formulacion_en_curso_y_otro_usuario_no_puede()
+    {
+        var e = await api.EscenarioAsync();
+        var id = await CrearFormulacionAsync(e, null);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await e.CliCoordinador.DeleteAsync($"{Ruta}/formulaciones/{id}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await e.CliIp.DeleteAsync($"{Ruta}/formulaciones/{id}")).StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await e.CliIp.GetAsync($"{Ruta}/borradores/{id}")).StatusCode);
+        var lista = await e.CliIp.GetFromJsonAsync<BorradorDto[]>($"{Ruta}/borradores");
+        Assert.DoesNotContain(lista!, b => b.Id == id);
+        Assert.False(await api.EnBaseDatosAsync(db => db.BorradoresProyecto.Where(b => b.Id == id).Select(b => b.Activo).SingleAsync()));
     }
 
     private static async Task<PlantillaDto> CrearPlantillaAsync(HttpClient cliente)
